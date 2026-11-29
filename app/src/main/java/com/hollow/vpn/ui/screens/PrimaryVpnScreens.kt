@@ -1019,29 +1019,32 @@ fun ServerItemRowContent(
         }
 
 
+        // Trailing actions: visible gaps are all RowActionGap (ping -> star -> dots) and the
+        // dots end RowActionGap from the row's right edge.
+        // Star glyph is 17dp wide inside its 24dp box (x 3.5..20.5); dots are 2.4dp wide.
+        // Star target 35dp: glyph shifted +3dp -> 12dp left gap. Dots target 20.4dp: glyph
+        // shifted -3dp -> 12dp from the star, 12dp from the edge. Targets don't overlap.
         if (!isSelectionMode) {
             IconButton(
                 onClick = onToggleFavorite,
-                modifier = Modifier.width(40.dp).height(48.dp)
+                modifier = Modifier.width(35.dp).height(48.dp)
             ) {
                 Icon(
                     imageVector = if (isFavorite) HollowIcons.StarFilled else HollowIcons.Star,
                     contentDescription = if (isFavorite) "Remove ${server.countryName} from favorites" else "Add ${server.countryName} to favorites",
                     tint = if (isFavorite) HollowDisplayInk else HollowInkSecondary,
-                    modifier = Modifier.size(HollowSizes.Icon)
+                    modifier = Modifier
+                        .size(HollowSizes.Icon)
+                        .offset(x = 3.dp)
                 )
             }
         }
 
         if (!isSelectionMode) {
             Box {
-                // Star glyph has 11.5dp of empty space on each side inside its 40dp button
-                // (ping -> star gap). To make star -> dots the same 11.5dp, the dots sit at
-                // the LEFT of this 24dp-wide button: dots are 2.4dp wide centred in the 24dp
-                // icon, so shift left by 12 - 1.2 = 10.8dp.
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.width(24.dp).height(48.dp)
+                    modifier = Modifier.width(20.4.dp).height(48.dp)
                 ) {
                     Icon(
                         imageVector = HollowIcons.MoreVert,
@@ -1049,7 +1052,7 @@ fun ServerItemRowContent(
                         tint = HollowInkSecondary,
                         modifier = Modifier
                             .size(HollowSizes.Icon)
-                            .offset(x = (-10.8).dp)
+                            .offset(x = (-3).dp)
                     )
                 }
 
