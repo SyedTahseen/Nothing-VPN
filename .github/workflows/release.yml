@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   release:
-    name: Build and publish Hollow VPN APKs
+    name: Build and publish Nothing VPN APKs
     runs-on: ubuntu-latest
 
     steps:
@@ -133,7 +133,7 @@ jobs:
               *universal*) suffix="universal" ;;
               *) suffix="${base%.apk}" ;;
             esac
-            cp "$apk" "release-assets/HollowVPN-${RELEASE_TAG}-${suffix}.apk"
+            cp "$apk" "release-assets/NothingVPN-${RELEASE_TAG}-${suffix}.apk"
           done
 
           (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
@@ -144,7 +144,7 @@ jobs:
       - name: Upload APKs as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: hollow-vpn-${{ steps.assets.outputs.release_tag }}-apks
+          name: nothing-vpn-${{ steps.assets.outputs.release_tag }}-apks
           path: release-assets/*
           if-no-files-found: error
 
@@ -152,11 +152,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.assets.outputs.release_tag }}
-          name: Hollow VPN ${{ steps.assets.outputs.release_tag }}
+          name: Nothing VPN ${{ steps.assets.outputs.release_tag }}
           generate_release_notes: true
           prerelease: ${{ inputs.prerelease == true }}
           body: |
-            Automated Hollow VPN release `${{ steps.assets.outputs.version_name }}`.
+            Automated Nothing VPN release `${{ steps.assets.outputs.version_name }}`.
 
             Download the APK matching your device architecture. `SHA256SUMS.txt` contains the SHA-256 checksums for verification.
           files: |

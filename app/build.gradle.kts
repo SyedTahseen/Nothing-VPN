@@ -28,7 +28,7 @@ val shippedAbis: List<String> = providers.gradleProperty("abiOnly").orNull
 val skippedAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64") - shippedAbis.toSet()
 
 android {
-  namespace = "com.hollow.vpn"
+  namespace = "com.nothing.vpn"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
@@ -144,7 +144,7 @@ if (!libV2rayFile.exists() || libV2rayFile.length() < 1024L) {
       instanceFollowRedirects = false
       connectTimeout = 15_000
       readTimeout = 60_000
-      setRequestProperty("User-Agent", "HollowVPN-Gradle/1.0")
+      setRequestProperty("User-Agent", "NothingVPN-Gradle/1.0")
     }
     val code = connection.responseCode
     if (code in 300..399 && hops < 6) {

@@ -103,14 +103,14 @@ jobs:
           mkdir -p dist
           ls -lh app/build/outputs/apk/release/
           APK=$(ls app/build/outputs/apk/release/*arm64-v8a*.apk | head -n 1)
-          cp "$APK" dist/HollowVPN-arm64-v8a.apk
+          cp "$APK" dist/NothingVPN-arm64-v8a.apk
           ls -lh dist
 
       - name: Upload APK (zipped workflow artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: hollow-vpn-arm64-apk
-          path: dist/HollowVPN-arm64-v8a.apk
+          name: nothing-vpn-arm64-apk
+          path: dist/NothingVPN-arm64-v8a.apk
           if-no-files-found: error
 
   publish:
@@ -124,7 +124,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: hollow-vpn-arm64-apk
+          name: nothing-vpn-arm64-apk
           path: dist
 
       - name: Move debug-latest tag to this commit
@@ -143,5 +143,5 @@ jobs:
           make_latest: false
           body: |
             Automatic build (arm64-v8a, minified) from commit `${{ github.sha }}`.
-            Download `HollowVPN-arm64-v8a.apk` below and install it directly (no unzipping needed).
-          files: dist/HollowVPN-arm64-v8a.apk
+            Download `NothingVPN-arm64-v8a.apk` below and install it directly (no unzipping needed).
+          files: dist/NothingVPN-arm64-v8a.apk

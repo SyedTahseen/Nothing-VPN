@@ -4,10 +4,10 @@
 -keep class * extends androidx.room.RoomDatabase
 -keep @androidx.room.Entity class * { *; }
 -keep @androidx.room.Dao interface * { *; }
--keep class com.hollow.vpn.data.** { *; }
+-keep class com.nothing.vpn.data.** { *; }
 
--keep class com.hollow.vpn.vpn.XrayVpnService { *; }
--keep class com.hollow.vpn.MainActivity { *; }
+-keep class com.nothing.vpn.vpn.XrayVpnService { *; }
+-keep class com.nothing.vpn.MainActivity { *; }
 -keep class libv2ray.** { *; }
 -keep class go.** { *; }
 -dontwarn libv2ray.**

@@ -36,12 +36,12 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
-        android:theme="@style/Theme.HollowVpn">
+        android:theme="@style/Theme.NothingVpn">
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.HollowVpn">
+            android:theme="@style/Theme.NothingVpn">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -63,7 +63,7 @@
         </service>
 
         <receiver
-            android:name=".vpn.HollowWidget"
+            android:name=".vpn.NothingWidget"
             android:exported="false"
             android:label="@string/app_name">
             <intent-filter>
@@ -71,7 +71,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/hollow_widget_info" />
+                android:resource="@xml/nothing_widget_info" />
         </receiver>
 
         <receiver
@@ -83,7 +83,7 @@
         </receiver>
 
         <service
-            android:name=".vpn.HollowTileService"
+            android:name=".vpn.NothingTileService"
             android:exported="true"
             android:icon="@drawable/ic_vpn_shield"
             android:label="@string/app_name"
@@ -94,7 +94,7 @@
         </service>
 
         <service
-            android:name=".vpn.HollowBackgroundJobService"
+            android:name=".vpn.NothingBackgroundJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
