@@ -189,9 +189,17 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :app:testDebugUnitTest --stacktrace
 
-      - name: Build APKs (arm64-v8a, armeabi-v7a, universal) and AAB
+      - name: Build APKs (arm64-v8a, armeabi-v7a, universal)
         run: |
-          ./gradlew :app:assembleRelease :app:bundleRelease \
+          ./gradlew :app:assembleRelease \
+            -PappVersionName="${{ steps.ver.outputs.name }}" \
+            -PappVersionCode="${{ steps.ver.outputs.code }}" \
+            --stacktrace
+
+      # Separate run on purpose: Android Gradle Plugin can't build split APKs and an AAB together.
+      - name: Build AAB
+        run: |
+          ./gradlew :app:bundleRelease \
             -PappVersionName="${{ steps.ver.outputs.name }}" \
             -PappVersionCode="${{ steps.ver.outputs.code }}" \
             --stacktrace

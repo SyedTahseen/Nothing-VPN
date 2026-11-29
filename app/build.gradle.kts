@@ -16,6 +16,10 @@ val isReleaseOrBundleTask = gradle.startParameter.taskNames.any {
 val versionNameOverride: String? = providers.gradleProperty("appVersionName").orNull?.takeIf { it.isNotBlank() }
 val versionCodeOverride: Int? = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull()
 
+// ABI-split APKs and an AAB can't be built in the same Gradle run (AGP refuses), so splits are
+// switched off whenever a bundle task is requested. The AAB itself still contains both ABIs.
+val isBundleTask = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
+
 val buildNumberFile = rootProject.file("build_number.properties")
 val currentBuildNumber = buildNumberFile.takeIf { it.isFile }
   ?.readText()
@@ -53,7 +57,7 @@ android {
 
   splits {
     abi {
-      isEnable = isReleaseOrBundleTask
+      isEnable = isReleaseOrBundleTask && !isBundleTask
       reset()
       include(*shippedAbis.toTypedArray())
       isUniversalApk = true
