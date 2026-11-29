@@ -60,7 +60,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -991,24 +990,13 @@ fun ServerItemRowContent(
             }
             Spacer(modifier = Modifier.height(HollowSpace.Xxs))
             val addrText = "${server.resolvedIp.ifBlank { server.host }}:${server.port}"
-            Row {
-                Text(
-                    text = addrText,
-                    style = HollowText.Small,
-                    color = HollowInkSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).alignByBaseline()
-                )
-                Spacer(modifier = Modifier.width(HollowSpace.Sm))
-                Text(
-                    text = if (server.pingMs > 0) "${server.pingMs} ms" else "TIMEOUT",
-                    style = HollowText.Caption.copy(fontFeatureSettings = "tnum"),
-                    color = pingColor,
-                    maxLines = 1,
-                    modifier = Modifier.alignByBaseline()
-                )
-            }
+            Text(
+                text = addrText,
+                style = HollowText.Small,
+                color = HollowInkSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 text = cleanProtocol,
                 style = HollowText.Caption,
@@ -1018,24 +1006,24 @@ fun ServerItemRowContent(
             )
         }
 
+        Spacer(modifier = Modifier.width(HollowSpace.Sm))
+        Text(
+            text = if (server.pingMs > 0) "${server.pingMs} ms" else "TIMEOUT",
+            style = HollowText.Data.copy(fontFeatureSettings = "tnum"),
+            color = pingColor,
+            maxLines = 1
+        )
 
-        // Trailing actions: visible gaps are all RowActionGap (ping -> star -> dots) and the
-        // dots end RowActionGap from the row's right edge.
-        // Star glyph is 17dp wide inside its 24dp box (x 3.5..20.5); dots are 2.4dp wide.
-        // Star target 35dp: glyph shifted +3dp -> 12dp left gap. Dots target 20.4dp: glyph
-        // shifted -3dp -> 12dp from the star, 12dp from the edge. Targets don't overlap.
         if (!isSelectionMode) {
             IconButton(
                 onClick = onToggleFavorite,
-                modifier = Modifier.width(35.dp).height(48.dp)
+                modifier = Modifier.minimumInteractiveComponentSize()
             ) {
                 Icon(
                     imageVector = if (isFavorite) HollowIcons.StarFilled else HollowIcons.Star,
                     contentDescription = if (isFavorite) "Remove ${server.countryName} from favorites" else "Add ${server.countryName} to favorites",
                     tint = if (isFavorite) HollowDisplayInk else HollowInkSecondary,
-                    modifier = Modifier
-                        .size(HollowSizes.Icon)
-                        .offset(x = 3.dp)
+                    modifier = Modifier.size(HollowSizes.Icon)
                 )
             }
         }
@@ -1044,15 +1032,13 @@ fun ServerItemRowContent(
             Box {
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.width(20.4.dp).height(48.dp)
+                    modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
                     Icon(
                         imageVector = HollowIcons.MoreVert,
                         contentDescription = "Server Options for ${server.countryName}",
                         tint = HollowInkSecondary,
-                        modifier = Modifier
-                            .size(HollowSizes.Icon)
-                            .offset(x = (-3).dp)
+                        modifier = Modifier.size(HollowSizes.Icon)
                     )
                 }
 
