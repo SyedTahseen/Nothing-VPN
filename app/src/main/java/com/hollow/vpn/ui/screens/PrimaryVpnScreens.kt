@@ -60,6 +60,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -1009,7 +1010,7 @@ fun ServerItemRowContent(
         Spacer(modifier = Modifier.width(HollowSpace.Sm))
         Text(
             text = if (server.pingMs > 0) "${server.pingMs} ms" else "TIMEOUT",
-            style = HollowText.Data.copy(fontFeatureSettings = "tnum"),
+            style = HollowText.Caption.copy(fontFeatureSettings = "tnum"),
             color = pingColor,
             maxLines = 1
         )
@@ -1017,7 +1018,7 @@ fun ServerItemRowContent(
         if (!isSelectionMode) {
             IconButton(
                 onClick = onToggleFavorite,
-                modifier = Modifier.minimumInteractiveComponentSize()
+                modifier = Modifier.width(40.dp).height(48.dp)
             ) {
                 Icon(
                     imageVector = if (isFavorite) HollowIcons.StarFilled else HollowIcons.Star,
@@ -1030,15 +1031,20 @@ fun ServerItemRowContent(
 
         if (!isSelectionMode) {
             Box {
+                // Narrow (28dp) touch target; the dots are shifted to the right edge so their
+                // visible edge sits flush with the row end, mirroring the flag at the start.
+                // Dots are 2.4dp wide, centred in the 24dp icon: shift = 28/2 - 1.2 = 12.8dp.
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.minimumInteractiveComponentSize()
+                    modifier = Modifier.width(28.dp).height(48.dp)
                 ) {
                     Icon(
                         imageVector = HollowIcons.MoreVert,
                         contentDescription = "Server Options for ${server.countryName}",
                         tint = HollowInkSecondary,
-                        modifier = Modifier.size(HollowSizes.Icon)
+                        modifier = Modifier
+                            .size(HollowSizes.Icon)
+                            .offset(x = 12.8.dp)
                     )
                 }
 
