@@ -41,7 +41,7 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.hllow.vpn.snow"
+    applicationId = "com.nothingvpn.app"
     minSdk = 24
     targetSdk = 36
     if (!isReleaseOrBundleTask) {
