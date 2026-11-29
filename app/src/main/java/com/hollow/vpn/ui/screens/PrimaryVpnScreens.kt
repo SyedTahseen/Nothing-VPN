@@ -1035,7 +1035,7 @@ fun ServerItemRowContent(
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
                     Icon(
-                        imageVector = HollowIcons.MoreHoriz,
+                        imageVector = HollowIcons.MoreVert,
                         contentDescription = "Server Options for ${server.countryName}",
                         tint = HollowInkSecondary,
                         modifier = Modifier.size(HollowSizes.Icon)

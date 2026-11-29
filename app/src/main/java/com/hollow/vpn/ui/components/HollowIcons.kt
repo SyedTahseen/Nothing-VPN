@@ -74,6 +74,9 @@ object HollowIcons {
     val MoreHoriz by lazy {
         icon("MoreHoriz", "M6.2 12a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0", "M13.2 12a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0", "M20.2 12a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0")
     }
+    val MoreVert by lazy {
+        icon("MoreVert", "M13.2 4.8a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0", "M13.2 12a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0", "M13.2 19.2a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0")
+    }
     val Edit by lazy { icon("Edit", "M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z", "M14.5 6.5l3 3") }
     val Delete by lazy { icon("Delete", "M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3") }
     val Share by lazy { icon("Share", "M12 15V4M8 7.5L12 4l4 3.5", "M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1") }
