@@ -991,13 +991,24 @@ fun ServerItemRowContent(
             }
             Spacer(modifier = Modifier.height(HollowSpace.Xxs))
             val addrText = "${server.resolvedIp.ifBlank { server.host }}:${server.port}"
-            Text(
-                text = addrText,
-                style = HollowText.Small,
-                color = HollowInkSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row {
+                Text(
+                    text = addrText,
+                    style = HollowText.Small,
+                    color = HollowInkSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).alignByBaseline()
+                )
+                Spacer(modifier = Modifier.width(HollowSpace.Sm))
+                Text(
+                    text = if (server.pingMs > 0) "${server.pingMs} ms" else "TIMEOUT",
+                    style = HollowText.Caption.copy(fontFeatureSettings = "tnum"),
+                    color = pingColor,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline()
+                )
+            }
             Text(
                 text = cleanProtocol,
                 style = HollowText.Caption,
@@ -1007,13 +1018,6 @@ fun ServerItemRowContent(
             )
         }
 
-        Spacer(modifier = Modifier.width(HollowSpace.Sm))
-        Text(
-            text = if (server.pingMs > 0) "${server.pingMs} ms" else "TIMEOUT",
-            style = HollowText.Caption.copy(fontFeatureSettings = "tnum"),
-            color = pingColor,
-            maxLines = 1
-        )
 
         if (!isSelectionMode) {
             IconButton(
@@ -1031,12 +1035,13 @@ fun ServerItemRowContent(
 
         if (!isSelectionMode) {
             Box {
-                // Narrow (28dp) touch target; the dots are shifted to the right edge so their
-                // visible edge sits flush with the row end, mirroring the flag at the start.
-                // Dots are 2.4dp wide, centred in the 24dp icon: shift = 28/2 - 1.2 = 12.8dp.
+                // Star glyph has 11.5dp of empty space on each side inside its 40dp button
+                // (ping -> star gap). To make star -> dots the same 11.5dp, the dots sit at
+                // the LEFT of this 24dp-wide button: dots are 2.4dp wide centred in the 24dp
+                // icon, so shift left by 12 - 1.2 = 10.8dp.
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.width(28.dp).height(48.dp)
+                    modifier = Modifier.width(24.dp).height(48.dp)
                 ) {
                     Icon(
                         imageVector = HollowIcons.MoreVert,
@@ -1044,7 +1049,7 @@ fun ServerItemRowContent(
                         tint = HollowInkSecondary,
                         modifier = Modifier
                             .size(HollowSizes.Icon)
-                            .offset(x = 12.8.dp)
+                            .offset(x = (-10.8).dp)
                     )
                 }
 
