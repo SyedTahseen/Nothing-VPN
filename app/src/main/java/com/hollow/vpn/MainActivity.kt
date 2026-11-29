@@ -1,22 +1,8 @@
 package com.hollow.vpn
 
-import com.hollow.vpn.ui.theme.HollowDisplayInk
 import com.hollow.vpn.ui.theme.NothingOnInvertedSurface
 import com.hollow.vpn.ui.theme.NothingInvertedSurface
-import com.hollow.vpn.ui.theme.NothingSurface
-import com.hollow.vpn.ui.theme.HollowSizes
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
-import com.hollow.vpn.ui.theme.HollowRadius
-import com.hollow.vpn.ui.theme.HollowSansFamily
-import com.hollow.vpn.ui.theme.HollowTracking
-import com.hollow.vpn.ui.theme.HollowLineHeight
-import com.hollow.vpn.ui.theme.HollowType
 import com.hollow.vpn.ui.theme.HollowMotion
-import com.hollow.vpn.ui.theme.HollowStroke
-import com.hollow.vpn.ui.theme.HollowSpace
 import com.hollow.vpn.ui.theme.HollowTransitions
 import android.Manifest
 import android.app.Activity
@@ -37,10 +23,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -50,23 +33,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.PowerSettingsNew
-import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -76,14 +49,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -91,7 +60,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hollow.vpn.data.ServerEntity
 import com.hollow.vpn.ui.VpnScreen
 import com.hollow.vpn.ui.VpnViewModel
-import com.hollow.vpn.ui.components.HollowBlinkingDot
 import com.hollow.vpn.ui.components.HollowBottomNavigationBar
 import com.hollow.vpn.ui.components.HollowBottomTab
 import com.hollow.vpn.ui.components.ServerQrShareDialog
@@ -100,25 +68,12 @@ import com.hollow.vpn.ui.screens.ConnectedHomeScreen
 import com.hollow.vpn.ui.screens.CountryServerListScreen
 import com.hollow.vpn.ui.screens.RawXrayJsonEditorDialog
 import com.hollow.vpn.ui.screens.SettingsScreen
-import com.hollow.vpn.ui.theme.HollowAmber
 import com.hollow.vpn.ui.theme.HollowCream
 import com.hollow.vpn.ui.theme.HollowCreamDivider
-import com.hollow.vpn.ui.theme.HollowDarkInk
-import com.hollow.vpn.ui.theme.HollowForest
-import com.hollow.vpn.ui.theme.HollowForestDivider
-import com.hollow.vpn.ui.theme.HollowForestMuted
 import com.hollow.vpn.ui.theme.HollowInk
 import com.hollow.vpn.ui.theme.HollowInkSecondary
-import com.hollow.vpn.ui.theme.HollowLime
-import com.hollow.vpn.ui.theme.HollowObsidian
-import com.hollow.vpn.ui.theme.HollowObsidianDivider
-import com.hollow.vpn.ui.theme.HollowObsidianMuted
-import com.hollow.vpn.ui.theme.HollowOrange
 import com.hollow.vpn.ui.theme.HollowVpnTheme
-import com.hollow.vpn.ui.theme.NothingBorder
-import com.hollow.vpn.ui.theme.NothingMatrixGreen
 import com.hollow.vpn.ui.theme.NothingMotion
-import com.hollow.vpn.ui.theme.NothingSurfaceElevated
 import com.hollow.vpn.ui.theme.detectOledDisplay
 import com.hollow.vpn.vpn.XrayVpnService
 
@@ -307,7 +262,6 @@ fun HollowVpnApp(
         VpnScreen.SPLASH_FETCHING -> HollowBottomTab.CONNECT
     }
 
-    // One token set for every phase: canvas / hairline / display-inversion. No per-phase hues.
     val navBackgroundColor = HollowCream
     val navBorderColor = HollowCreamDivider
     val navIndicatorColor = NothingInvertedSurface

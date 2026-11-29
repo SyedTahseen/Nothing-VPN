@@ -7,11 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import com.hollow.vpn.ui.theme.HollowSizes
 import com.hollow.vpn.ui.theme.HollowRadius
-import com.hollow.vpn.ui.theme.HollowSansFamily
 import com.hollow.vpn.ui.theme.HollowMotion
-import com.hollow.vpn.ui.theme.HollowTracking
-import com.hollow.vpn.ui.theme.HollowLineHeight
-import com.hollow.vpn.ui.theme.HollowType
 import com.hollow.vpn.ui.theme.HollowStroke
 import com.hollow.vpn.ui.theme.HollowSpace
 import androidx.compose.animation.animateColorAsState
@@ -27,7 +23,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.hollow.vpn.ui.theme.HollowText
@@ -61,13 +56,10 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hollow.vpn.ui.theme.HollowInk
 import com.hollow.vpn.ui.theme.NothingBackdropDot
-import com.hollow.vpn.ui.theme.NothingDottedLine
 import com.hollow.vpn.ui.theme.NothingMotion
 import com.hollow.vpn.ui.theme.NothingPillActiveBg
 import com.hollow.vpn.ui.theme.NothingPillActiveIcon
@@ -100,7 +92,6 @@ fun NothingDotMatrixBackdrop(
     }
 }
 
-/** List divider: a row of small round dots (Nothing OS style), in the `line` token. */
 @Composable
 fun NothingDottedDivider(
     modifier: Modifier = Modifier,
@@ -113,7 +104,6 @@ fun NothingDottedDivider(
     ) {
         val dot = 1.5.dp.toPx()
         val step = 5.dp.toPx()
-        // Zero-length dashes with round caps render as evenly spaced round dots.
         drawLine(
             color = color,
             start = androidx.compose.ui.geometry.Offset(dot / 2f, size.height / 2f),
@@ -199,63 +189,6 @@ fun NothingPillTabRow(
 }
 
 @Composable
-fun HollowBlinkingDot(color: Color, modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "blink")
-    val a by t.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.22f,
-        animationSpec = infiniteRepeatable(tween(650, easing = LinearEasing), RepeatMode.Reverse),
-        label = "blink_alpha"
-    )
-    Box(
-        modifier = modifier
-            .size(HollowSizes.Dot)
-            .alpha(a)
-            .clip(CircleShape)
-            .background(color)
-    )
-}
-
-@Composable
-fun HollowIndeterminateBar(color: Color, track: Color, modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "bar_fill")
-    val phase by t.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart),
-        label = "bar_fraction"
-    )
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(8.dp)
-    ) {
-        val count = 20
-        val dotDiameter = 6.dp.toPx().coerceAtMost(size.height)
-        val dotRadius = dotDiameter / 2f
-        val usableWidth = (size.width - dotDiameter).coerceAtLeast(1f)
-        val cy = size.height / 2f
-
-        for (i in 0 until count) {
-            val norm = i.toFloat() / (count - 1).toFloat()
-            val cx = dotRadius + norm * usableWidth
-            val dist = ((phase - norm) + 1f) % 1f
-            val glow = if (dist < 0.34f) 1f - (dist / 0.34f) else 0f
-            drawCircle(
-                color = if (glow > 0.05f) color.copy(alpha = 0.25f + 0.75f * glow) else track,
-                radius = dotRadius * (0.82f + 0.24f * glow),
-                center = Offset(cx, cy)
-            )
-        }
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Shared Nothing controls
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Primary button: display fill + bg text (black/white inversion, never red). 6dp radius, mono label. */
-@Composable
 fun HollowPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -279,30 +212,6 @@ fun HollowPrimaryButton(
     )
 }
 
-/** Outline button: transparent, 1dp line-2 border, primary text. */
-@Composable
-fun HollowOutlineButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
-) {
-    androidx.compose.material3.OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(HollowRadius.Md),
-        border = BorderStroke(HollowStroke.Hairline, com.hollow.vpn.ui.theme.HollowLine2),
-        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-            contentColor = HollowInk,
-            disabledContentColor = HollowInk.copy(alpha = 0.3f)
-        ),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = HollowSpace.Lg, vertical = HollowSpace.Sm),
-        content = content
-    )
-}
-
-/** Input: 6dp border, focus = primary border (no glow, no accent), error = error border. */
 @Composable
 fun hollowFieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
     focusedBorderColor = HollowInk,
@@ -324,22 +233,6 @@ fun hollowFieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.c
     errorSupportingTextColor = com.hollow.vpn.ui.theme.HollowError
 )
 
-/** Inline status line — `[SAVED]` / `[ERROR: …]` instead of toasts. Error uses the error token on the value only. */
-@Composable
-fun HollowInlineStatus(text: String, isError: Boolean = false, modifier: Modifier = Modifier) {
-    Text(
-        text = "[" + text.uppercase() + "]",
-        style = HollowText.Label,
-        color = if (isError) com.hollow.vpn.ui.theme.HollowError else com.hollow.vpn.ui.theme.HollowInkSecondary,
-        modifier = modifier
-    )
-}
-
-/**
- * Segmented bar (signature): discrete square cells, 2dp gaps, no radius.
- * Fill = display (black/white inversion). Over-limit cells only use the signal accent.
- * Always pair it with a numeric readout.
- */
 @Composable
 fun NothingSegmentedBar(
     fraction: Float,
@@ -364,7 +257,6 @@ fun NothingSegmentedBar(
     }
 }
 
-/** Dashed 1dp outline (used by the empty state). */
 fun Modifier.nothingDashedBorder(color: Color, radius: Dp = HollowRadius.Lg): Modifier = this.then(
     Modifier.drawBehind {
         drawRoundRect(
@@ -378,13 +270,8 @@ fun Modifier.nothingDashedBorder(color: Color, radius: Dp = HollowRadius.Lg): Mo
     }
 )
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Alerts, state dots, dot-matrix clock, pills  (mirrors .alert / .livedot / .clock / .pill)
-// ─────────────────────────────────────────────────────────────────────────────
-
 enum class HollowAlertKind { Info, Success, Warning, Error }
 
-/** `.alert` — 3dp left border in the status colour + ~9% tint of the same colour. Title in display, text in secondary. */
 @Composable
 fun HollowAlert(
     kind: HollowAlertKind,
@@ -420,11 +307,6 @@ fun HollowAlert(
 
 enum class HollowStateDot { Idle, Running, NeedsInput, Live, Done }
 
-/**
- * Unified state machine dot:
- *  Idle = grey static · Running = display, hard-stepped blink · NeedsInput = signal red static
- *  Live = signal red, hard-stepped blink (1.5s, steps(1) like `.livedot`) · Done = grey solid.
- */
 @Composable
 fun HollowStateDotView(state: HollowStateDot, modifier: Modifier = Modifier, size: Dp = 12.dp) {
     var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
@@ -450,7 +332,6 @@ fun HollowStateDotView(state: HollowStateDot, modifier: Modifier = Modifier, siz
     )
 }
 
-/** `.pill` — a: display fill · i: outline · sig: signal red fill with white text (needs-decision only). */
 @Composable
 fun HollowPill(text: String, modifier: Modifier = Modifier, signal: Boolean = false, active: Boolean = false) {
     val bg = when {
@@ -475,7 +356,6 @@ fun HollowPill(text: String, modifier: Modifier = Modifier, signal: Boolean = fa
     )
 }
 
-/** Dot-matrix punctuation `:` — two round dots (`.colon`), slightly smaller than the digit dots. */
 @Composable
 fun NothingDotColon(color: Color, modifier: Modifier = Modifier, dot: Dp = 3.dp) {
     Column(
@@ -488,7 +368,6 @@ fun NothingDotColon(color: Color, modifier: Modifier = Modifier, dot: Dp = 3.dp)
     }
 }
 
-/** `.clock` — Doto digits with round-dot colons. Pass "HH:MM:SS" (or any `:`-separated numerals). */
 @Composable
 fun NothingClock(
     text: String,
@@ -504,11 +383,6 @@ fun NothingClock(
     }
 }
 
-
-/**
- * Inline status banner — replaces toasts/snackbars (spec: "No toasts — use inline status").
- * Failure-sounding messages use the error tone; everything else is a neutral display-ink alert.
- */
 @Composable
 fun HollowStatusBanner(message: String, modifier: Modifier = Modifier) {
     val lower = message.lowercase()
@@ -520,10 +394,6 @@ fun HollowStatusBanner(message: String, modifier: Modifier = Modifier) {
     )
 }
 
-/**
- * Segmented spinner — 12 round dots on a ring, a lit tail steps around it (hard steps, no easing).
- * Replaces Material's circular progress indicator (spec: `[LOADING…]` or a segmented spinner).
- */
 @Composable
 fun HollowSegmentedSpinner(
     modifier: Modifier = Modifier,

@@ -51,7 +51,6 @@ data class SubscriptionEntity(
     val url: String,
     val name: String = "Custom Subscription",
     val autoUpdate: Boolean = true,
-    val updateIntervalHours: Int = 1,
     val replaceExisting: Boolean = true,
     val lastFetchedAt: Long = System.currentTimeMillis(),
     val serverCount: Int = 0,
@@ -456,7 +455,7 @@ interface VpnDao {
 
 @Database(
     entities = [ServerEntity::class, SubscriptionEntity::class],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class VpnDatabase : RoomDatabase() {

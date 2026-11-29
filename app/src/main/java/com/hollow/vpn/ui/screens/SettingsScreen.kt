@@ -29,8 +29,6 @@ import com.hollow.vpn.ui.theme.HollowStroke
 import com.hollow.vpn.ui.theme.HollowRadius
 import com.hollow.vpn.ui.theme.HollowSpace
 import com.hollow.vpn.ui.theme.HollowSizes
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -84,19 +82,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hollow.vpn.BuildConfig
 import com.hollow.vpn.data.AppSettingsState
 import com.hollow.vpn.ui.components.HollowSwitch
 import com.hollow.vpn.ui.components.HollowTopSquareButton
-import com.hollow.vpn.ui.theme.DotoDisplayFamily
 import com.hollow.vpn.ui.theme.HollowCream
 import com.hollow.vpn.ui.theme.HollowDisplay
-import com.hollow.vpn.ui.theme.HollowCreamDivider
 import com.hollow.vpn.ui.theme.HollowCreamSurface
 import com.hollow.vpn.ui.theme.HollowInk
 import com.hollow.vpn.ui.theme.HollowInkSecondary
-import com.hollow.vpn.ui.theme.HollowOrange
 import com.hollow.vpn.ui.theme.HollowScreenPadding
 import com.hollow.vpn.ui.theme.NothingMotion
 import com.hollow.vpn.ui.theme.NothingOnCanvas
@@ -952,47 +946,6 @@ private fun ThemeModeSegment(
                 text = label.uppercase(),
                 style = HollowText.ButtonSmall,
                 maxLines = 1,
-                color = contentTint
-            )
-        }
-    }
-}
-
-@Composable
-private fun InlineModeSegment(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val contentTint by animateColorAsState(
-        targetValue = if (selected) NothingPillActiveIcon else HollowInkSecondary,
-        animationSpec = tween(HollowMotion.Fast, easing = NothingMotion.FluidEase),
-        label = "inline_seg_tint_$label"
-    )
-    val interactionSource = remember { MutableInteractionSource() }
-    Box(
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .nothingPressScale(interactionSource, pressedScale = HollowMotion.PressControl)
-            .clip(RoundedCornerShape(HollowRadius.Xs))
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.RadioButton,
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(HollowSizes.Chip),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = label.uppercase(),
-                style = HollowText.ButtonSmall,
                 color = contentTint
             )
         }

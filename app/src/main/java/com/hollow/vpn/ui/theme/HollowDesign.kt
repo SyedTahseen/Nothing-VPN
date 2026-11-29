@@ -4,11 +4,7 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-
-
 import androidx.compose.animation.slideInHorizontally
-
-
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-/** Radius: controls 6 · cards / dialogs 8 · pill. Segmented-bar cells are square (0). */
 object HollowRadius {
     val Bar = 0.dp
     val Xs = 6.dp
@@ -37,18 +32,13 @@ object HollowRadius {
 }
 
 object HollowShapes {
-    val Control: Shape = RoundedCornerShape(HollowRadius.Md)
-    val Card: Shape = RoundedCornerShape(HollowRadius.Lg)
     val Dialog: Shape = RoundedCornerShape(HollowRadius.Xl)
     val Sheet: Shape = RoundedCornerShape(topStart = HollowRadius.Xl, topEnd = HollowRadius.Xl)
     val Pill: Shape = RoundedCornerShape(HollowRadius.Pill)
 }
 
-/** Hairlines are always 1dp. */
 object HollowStroke {
     val Hairline = 1.dp
-    val Emphasis = 1.dp
-    val Heavy = 2.dp
 }
 
 object HollowType {
@@ -60,7 +50,6 @@ object HollowType {
     val Title = 20.sp
     val Heading = 24.sp
     val Headline = 32.sp
-    val Display = 40.sp
 }
 
 object HollowLineHeight {
@@ -72,7 +61,6 @@ object HollowLineHeight {
     val Title = 24.sp
     val Heading = 28.sp
     val Headline = 38.sp
-    val Display = 44.sp
 }
 
 object HollowTracking {
@@ -81,13 +69,10 @@ object HollowTracking {
     val Small = 0.sp
     val Body = 0.sp
     val BodyStrong = 0.sp
-    val Title = 0.sp
     val Heading = 0.sp
     val Headline = 0.sp
-    val Display = 0.sp
 }
 
-/** ~200ms controls / ~400ms transitions, ease-in-out, no spring. */
 object HollowMotion {
     const val Quick = 150
     const val Fast = 200
@@ -101,7 +86,6 @@ object HollowMotion {
 object HollowTransitions {
     private val ease = NothingMotion.FluidEase
 
-    // Opacity-first; a small horizontal drift only where direction matters. No scale, no rebound.
     val Push: ContentTransform
         get() = (slideInHorizontally(tween(HollowMotion.Emphasized, easing = ease)) { (it * 0.06f).toInt() } +
             fadeIn(tween(HollowMotion.Emphasized, easing = ease)))
@@ -132,13 +116,6 @@ data class HollowPhaseColors(
     val onAccent: Color
 )
 
-/**
- * Phase → unified state machine.
- *  0 idle        grey dot, monochrome
- *  1 connecting  warning value colour (data state)
- *  2 connected   success value colour (data state)
- * The signal-red accent is NOT a phase colour; it is reserved for needs-input / errors.
- */
 @Composable
 @ReadOnlyComposable
 fun hollowPhaseColors(phase: Int): HollowPhaseColors {
@@ -151,7 +128,6 @@ fun hollowPhaseColors(phase: Int): HollowPhaseColors {
 }
 
 object HollowBar {
-    /** Translucent so the bottom bar, connect slider and statistics bar let the screen show through. */
     const val FillAlpha = 0.6f
     val Fill: Color
         @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.pillNavFill.copy(alpha = FillAlpha)
@@ -161,7 +137,6 @@ object HollowBar {
     val Shape: Shape = RoundedCornerShape(HollowRadius.Pill)
 }
 
-/** Upload series colour on the usage chart — a grey step, never a hue. */
 val HollowUploadAccent: Color
     @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.inkSecondary
 

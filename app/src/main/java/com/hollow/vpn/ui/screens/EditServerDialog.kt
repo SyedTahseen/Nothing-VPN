@@ -6,13 +6,10 @@ import com.hollow.vpn.ui.theme.HollowStroke
 import com.hollow.vpn.ui.theme.HollowLine2
 import com.hollow.vpn.ui.components.HollowAlertKind
 import com.hollow.vpn.ui.components.HollowAlert
-import com.hollow.vpn.ui.theme.NothingSurface
 import com.hollow.vpn.ui.theme.HollowMonoFamily
-import com.hollow.vpn.ui.theme.HollowError
 import com.hollow.vpn.ui.theme.HollowDisplayInk
 import com.hollow.vpn.ui.components.HollowPrimaryButton
 import com.hollow.vpn.ui.components.hollowFieldColors
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,7 +27,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,15 +41,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.hollow.vpn.data.LinkEditor
 import com.hollow.vpn.data.ServerEntity
-import com.hollow.vpn.ui.theme.HollowCreamDivider
-import com.hollow.vpn.ui.theme.HollowCreamSurface
 import com.hollow.vpn.ui.theme.HollowDialog
 import com.hollow.vpn.ui.theme.HollowInk
 import com.hollow.vpn.ui.theme.HollowInkMuted
 import com.hollow.vpn.ui.theme.HollowInkSecondary
-import com.hollow.vpn.ui.theme.HollowOrange
 import com.hollow.vpn.ui.theme.HollowRadius
-import com.hollow.vpn.ui.theme.HollowSansFamily
 import com.hollow.vpn.ui.theme.HollowSpace
 import com.hollow.vpn.ui.theme.HollowText
 

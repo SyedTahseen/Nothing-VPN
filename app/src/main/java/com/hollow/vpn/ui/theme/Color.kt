@@ -8,21 +8,9 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Nothing design tokens (source of truth: vibe-nothing-ui-design / css/tokens.css)
-// Black / grey / white carry the UI. The accent (signal red) is for genuine
-// signals only. Active controls invert display <-> bg, they never colorize.
-// ─────────────────────────────────────────────────────────────────────────────
-val NothingBlack = Color(0xFF000000)
-
-/** Signal red — FILL only (white `accent-ink` on top). Foreground uses [NothingAccentTextDark]/Light via palette. */
 val NothingRed = Color(0xFFD71921)
 val NothingAccentInk = Color(0xFFFFFFFF)
-/** Legacy alias kept so older call sites compile; prefer HollowAccentText / HollowInk. */
-val HollowOrange = NothingRed
-val HollowDarkInk = Color(0xFFEDEDED)
 
-// dark
 private val DarkBg = Color(0xFF000000)
 private val DarkSurface = Color(0xFF0C0C0C)
 private val DarkRaised = Color(0xFF171717)
@@ -39,7 +27,6 @@ private val DarkError = Color(0xFFFF5247)
 private val DarkGlass = Color(0xE6101010)
 private val DarkErrorContainer = Color(0xFF1A0A0A)
 
-// light
 private val LightBg = Color(0xFFF2F2F2)
 private val LightSurface = Color(0xFFFFFFFF)
 private val LightRaised = Color(0xFFEDEDED)
@@ -81,8 +68,6 @@ data class HollowPalette(
     val pillActiveIcon: Color,
     val topBtnFill: Color,
     val topBtnBorder: Color,
-    val dottedLine: Color,
-    val dotInactive: Color,
     val switchOffTrack: Color,
     val switchOffBorder: Color,
     val switchOffThumb: Color,
@@ -113,15 +98,12 @@ val DarkHollowPalette = HollowPalette(
     pillActiveIcon = DarkBg,
     topBtnFill = Color.Transparent,
     topBtnBorder = DarkLine2,
-    dottedLine = DarkLine2,
-    dotInactive = DarkLine2,
     switchOffTrack = DarkLine2,
     switchOffBorder = DarkLine2,
     switchOffThumb = DarkMuted,
     backdropDot = Color.White.copy(alpha = 0.34f)
 )
 
-/** The spec forbids a third theme: "Carbon" is kept only as a setting value and resolves to the dark tokens. */
 val CarbonDarkHollowPalette = DarkHollowPalette
 
 val LightHollowPalette = HollowPalette(
@@ -148,8 +130,6 @@ val LightHollowPalette = HollowPalette(
     pillActiveIcon = LightBg,
     topBtnFill = Color.Transparent,
     topBtnBorder = LightLine2,
-    dottedLine = LightLine2,
-    dotInactive = LightLine2,
     switchOffTrack = LightLine2,
     switchOffBorder = LightLine2,
     switchOffThumb = LightMuted,
@@ -175,7 +155,6 @@ val NothingSurfaceElevated: Color
 val NothingBorder: Color
     @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.border
 
-
 val NothingInvertedSurface: Color
     @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.invertedSurface
 
@@ -184,9 +163,6 @@ val NothingOnInvertedSurface: Color
 
 val NothingPillNavFill: Color
     @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.pillNavFill
-
-val NothingPillNavBorder: Color
-    @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.pillNavBorder
 
 val NothingPillActiveBg: Color
     @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.pillActiveBg
@@ -199,12 +175,6 @@ val NothingTopBtnFill: Color
 
 val NothingTopBtnBorder: Color
     @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.topBtnBorder
-
-val NothingDottedLine: Color
-    @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.dottedLine
-
-val NothingDotInactive: Color
-    @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.dotInactive
 
 val NothingSwitchOffTrack: Color
     @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.switchOffTrack
@@ -236,7 +206,6 @@ val HollowInkSecondary: Color
 val HollowInkMuted: Color
     @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.inkMuted
 
-
 val HollowDisplayInk: Color
     @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.display
 
@@ -260,19 +229,6 @@ val HollowGlass: Color
 
 val NothingMatrixGreen: Color
     @Composable @ReadOnlyComposable get() = LocalHollowPalette.current.matrixGreen
-
-// legacy phase constants (non-themed) — now mapped onto the same tokens
-val HollowObsidian = DarkBg
-val HollowObsidianSurface = DarkSurface
-val HollowObsidianDivider = DarkLine
-val HollowObsidianMuted = DarkSecondary
-val HollowAmber = DarkWarning
-
-val HollowForest = DarkBg
-val HollowForestCard = DarkSurface
-val HollowForestDivider = DarkLine
-val HollowForestMuted = DarkSecondary
-val HollowLime = DarkSuccess
 
 private fun nothingScheme(
     dark: Boolean, bg: Color, surface: Color, raised: Color, line: Color, line2: Color,
@@ -319,5 +275,4 @@ val ExpressiveDarkColorScheme = nothingScheme(
     true, DarkBg, DarkSurface, DarkRaised, DarkLine, DarkLine2,
     DarkSecondary, DarkPrimary, DarkDisplay, DarkError, DarkErrorContainer, DarkSuccess
 )
-/** No third theme in the spec — Carbon resolves to the dark scheme. */
 val ExpressiveCarbonDarkColorScheme = ExpressiveDarkColorScheme

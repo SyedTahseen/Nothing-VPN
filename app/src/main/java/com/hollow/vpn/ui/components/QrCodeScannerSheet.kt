@@ -38,7 +38,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
 import com.hollow.vpn.data.ServerEntity
-import com.hollow.vpn.ui.theme.DotoDisplayFamily
 import com.hollow.vpn.ui.theme.HollowInk
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap

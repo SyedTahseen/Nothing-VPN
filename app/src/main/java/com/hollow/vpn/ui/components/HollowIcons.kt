@@ -8,13 +8,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-/**
- * App-wide icon set drawn in the SAME style as the bottom navigation bar icons
- * ([HollowLineIcon]): 24x24 viewport, 1.6 stroke, round caps/joins, outline only.
- * Use these everywhere instead of androidx.compose.material.icons.* so every screen
- * (Home, Servers, Settings, dialogs, menus) looks identical to the nav bar.
- * Tint is applied by Icon(...) as usual.
- */
 object HollowIcons {
     private const val STROKE = 1.6f
 
@@ -54,12 +47,9 @@ object HollowIcons {
     private const val SHIELD = "M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"
     private const val STAR = "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9L3.5 9.7l5.9-.8z"
 
-    // --- Same glyphs as the bottom bar ---
     val Home by lazy { icon("Home", "M4 11l8-7 8 7M6 10v9h12v-9") }
     val Gear by lazy { icon("Gear", "M10.11 4.95 L10.47 2.32 L13.53 2.32 L13.89 4.95 L15.65 5.68 L17.76 4.07 L19.93 6.24 L18.32 8.35 L19.05 10.11 L21.68 10.47 L21.68 13.53 L19.05 13.89 L18.32 15.65 L19.93 17.76 L17.76 19.93 L15.65 18.32 L13.89 19.05 L13.53 21.68 L10.47 21.68 L10.11 19.05 L8.35 18.32 L6.24 19.93 L4.07 17.76 L5.68 15.65 L4.95 13.89 L2.32 13.53 L2.32 10.47 L4.95 10.11 L5.68 8.35 L4.07 6.24 L6.24 4.07 L8.35 5.68z", "M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0") }
-    val Settings get() = Gear
 
-    // --- Navigation / actions ---
     val Add by lazy { icon("Add", "M12 5v14M5 12h14") }
     val Remove by lazy { icon("Remove", "M5 12h14") }
     val Close by lazy { icon("Close", "M6 6l12 12M18 6L6 18") }
@@ -97,7 +87,6 @@ object HollowIcons {
     val Star by lazy { icon("Star", STAR) }
     val StarFilled by lazy { icon("StarFilled", STAR, filledPaths = listOf(STAR)) }
 
-    // --- Settings / features ---
     val Shield by lazy { icon("Shield", SHIELD) }
     val Security by lazy { icon("Security", SHIELD, "M9 12l2.2 2.2L15 10.5") }
     val Lock by lazy { icon("Lock", "M7 11V8a5 5 0 0 1 10 0v3", "M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z") }

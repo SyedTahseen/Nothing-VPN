@@ -73,7 +73,6 @@ data class ConnectionTelemetryState(
 )
 
 class VpnViewModel(application: Application) : AndroidViewModel(application) {
-
     private val dao = VpnDatabase.getInstance(application).vpnDao()
     private val prefsStore = VpnPreferencesStore(application)
     private val fetcher = V2RayParserAndFetcher()
@@ -460,22 +459,6 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
         if (_currentScreen.value == screen) return
         _screenStack.update { it + screen }
         _currentScreen.value = screen
-    }
-
-    fun hideFetchingScreen() {
-        if (_currentScreen.value == VpnScreen.SPLASH_FETCHING) {
-            if (!navigateBack()) {
-                val target = if (allServers.value.isNotEmpty()) VpnScreen.SERVER_LIST else VpnScreen.CONNECTED_HOME
-                _screenStack.value = listOf(target)
-                _currentScreen.value = target
-            }
-        }
-    }
-
-    fun reopenFetchingScreen() {
-        if (_fetchingProgress.value.isActive) {
-            navigateTo(VpnScreen.SPLASH_FETCHING)
-        }
     }
 
     fun navigateBack(): Boolean {

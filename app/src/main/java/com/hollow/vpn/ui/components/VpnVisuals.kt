@@ -14,16 +14,13 @@ import com.hollow.vpn.ui.theme.HollowSpace
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -48,10 +45,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,7 +68,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -94,28 +88,15 @@ import androidx.compose.ui.unit.em
 import com.hollow.vpn.ui.theme.DotoDisplayFamily
 import com.hollow.vpn.ui.theme.HollowSansFamily
 import com.hollow.vpn.ui.theme.HollowCreamDivider
-import com.hollow.vpn.ui.theme.HollowForest
-import com.hollow.vpn.ui.theme.HollowForestCard
-import com.hollow.vpn.ui.theme.HollowForestDivider
 import com.hollow.vpn.ui.theme.HollowInk
-import com.hollow.vpn.ui.theme.HollowObsidian
-import com.hollow.vpn.ui.theme.HollowOrange
-import com.hollow.vpn.ui.theme.NothingBlack
-import com.hollow.vpn.ui.theme.NothingCanvas
 import com.hollow.vpn.ui.theme.NothingRed
-import com.hollow.vpn.ui.theme.NothingPillActiveBg
-import com.hollow.vpn.ui.theme.NothingPillActiveIcon
-import com.hollow.vpn.ui.theme.NothingPillNavBorder
 import com.hollow.vpn.ui.theme.NothingPillNavFill
 import com.hollow.vpn.ui.theme.NothingSwitchOffBorder
 import com.hollow.vpn.ui.theme.NothingSwitchOffThumb
 import com.hollow.vpn.ui.theme.NothingSwitchOffTrack
 import com.hollow.vpn.ui.theme.NothingTopBtnBorder
 import kotlinx.coroutines.launch
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 enum class HollowBottomTab {
     CONNECT,
@@ -264,7 +245,6 @@ fun HollowTopSquareButton(
     }
 }
 
-
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun HollowBottomNavigationBar(
@@ -294,7 +274,6 @@ fun HollowBottomNavigationBar(
             .padding(horizontal = HollowSpace.Gutter, vertical = HollowSpace.Sm),
         contentAlignment = Alignment.Center
     ) {
-        // Floating pill: solid surface, 1dp outline, icon over bold label, filled pill behind the active tab.
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -335,7 +314,6 @@ fun HollowBottomNavigationBar(
 private val NavBarHeight = 72.dp
 private val NavBarInset = 4.dp
 
-/** One tab: 24dp line icon above a bold label. The selected tab gets a lighter pill behind it. */
 @Composable
 private fun RowScope.HollowBottomNavItem(
     label: String,
@@ -465,9 +443,7 @@ fun HollowSlideActionPill(
             val chevW = size.width / 3.4f
             val gap = (size.width - chevW) / 2f
             val stroke = 2.5.dp.toPx()
-            // Resting emphasis: 1st strongest, 2nd slightly softer, 3rd normal.
             val rest = floatArrayOf(1f, 0.7f, 0.45f)
-            // A bright pulse travels 1st -> 2nd -> 3rd, then repeats.
             val pos = wave * 3f
             for (i in 0..2) {
                 val pulse = (1f - kotlin.math.abs(pos - (i + 0.5f))).coerceIn(0f, 1f)
@@ -574,8 +550,6 @@ fun HollowSwitch(
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    // ON = signal-red track + white knob (Nothing OS look, chosen for Hollow). OFF = line-2 track + muted knob.
-    // NOTE: nothing-ui.css `.switch.on` is white/black; swap the three NothingRed/AccentInk refs below to revert.
     val trackColor by animateColorAsState(
         targetValue = if (checked) com.hollow.vpn.ui.theme.NothingRed else NothingSwitchOffTrack,
         animationSpec = tween(HollowMotion.Fast, easing = com.hollow.vpn.ui.theme.NothingMotion.FluidEase),
@@ -637,67 +611,6 @@ fun HollowSwitch(
     }
 }
 
-@Composable
-fun FetchingSpinnerRing(
-    modifier: Modifier = Modifier,
-    size: Dp = 64.dp
-) {
-    val transition = rememberInfiniteTransition(label = "nothing_glyph_loader")
-    val rot by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "glyph_loader_rot"
-    )
-
-    val spinnerInkColor = HollowInk
-    val spinnerLeadColor = com.hollow.vpn.ui.theme.HollowDisplayInk
-
-    Box(
-        modifier = modifier.size(size),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val cx = this.size.width / 2f
-            val cy = this.size.height / 2f
-            val r = this.size.minDimension * 0.42f
-            val dotCount = 12
-            rotate(degrees = rot, pivot = Offset(cx, cy)) {
-                for (i in 0 until dotCount) {
-                    val angle = (2.0 * PI * i) / dotCount
-                    val dx = cx + r * cos(angle).toFloat()
-                    val dy = cy + r * sin(angle).toFloat()
-                    val isLead = i == 0
-                    val trailFade = ((dotCount - i).toFloat() / dotCount.toFloat()).coerceIn(0.22f, 1f)
-                    drawCircle(
-                        color = if (isLead) spinnerLeadColor else spinnerInkColor.copy(alpha = trailFade * 0.78f),
-                        radius = if (isLead) 3.4.dp.toPx() else 2.0.dp.toPx(),
-                        center = Offset(dx, dy)
-                    )
-                }
-            }
-        }
-        Box(
-            modifier = Modifier
-                .size(size * 0.34f)
-                .clip(CircleShape)
-                .border(HollowStroke.Emphasis, HollowCreamDivider, CircleShape)
-                .background(NothingCanvas),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(HollowSizes.Dot)
-                    .clip(CircleShape)
-                    .background(com.hollow.vpn.ui.theme.HollowDisplayInk)
-            )
-        }
-    }
-}
-
 private fun DrawScope.hStripes(vararg colors: Long) {
     val sh = size.height / colors.size
     colors.forEachIndexed { i, c -> drawRect(Color(c), Offset(0f, i * sh), Size(size.width, sh + 0.5f)) }
@@ -743,6 +656,27 @@ fun CountryFlag(
     } else {
         CanvasCountryFlag(countryCode = countryCode, modifier = modifier, width = width, height = height)
     }
+}
+
+@Composable
+fun FastestFlag(
+    modifier: Modifier = Modifier,
+    width: Dp = 38.dp,
+    height: Dp = 26.dp
+) {
+    val res = if (com.hollow.vpn.ui.theme.LocalHollowIsDark.current) {
+        com.hollow.vpn.R.drawable.flag_fastest_dark
+    } else {
+        com.hollow.vpn.R.drawable.flag_fastest
+    }
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(res),
+        contentDescription = null,
+        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        modifier = modifier
+            .size(width, height)
+            .clip(RoundedCornerShape(HollowRadius.Bar))
+    )
 }
 
 @Composable

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Nothing dark tokens: surface / raised / primary / secondary -->
     <color name="hollow_widget_bg">#FF0C0C0C</color>
     <color name="hollow_widget_card">#FF171717</color>
     <color name="hollow_widget_text">#FFEDEDED</color>

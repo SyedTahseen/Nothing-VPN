@@ -13,7 +13,6 @@ data class SubscriptionMeta(
     val announce: String = ""
 ) {
     val used: Long get() = upload + download
-    val hasUsage: Boolean get() = total > 0L || used > 0L
     val isEmpty: Boolean
         get() = title.isBlank() && total == 0L && used == 0L && expire == 0L
 

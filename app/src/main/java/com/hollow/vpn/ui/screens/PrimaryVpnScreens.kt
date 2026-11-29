@@ -6,8 +6,6 @@ import com.hollow.vpn.ui.components.HollowIcons
 import com.hollow.vpn.ui.components.HollowStateDot
 import com.hollow.vpn.ui.theme.HollowInkMuted
 import com.hollow.vpn.ui.theme.HollowText
-import com.hollow.vpn.ui.theme.HollowUploadAccent
-import com.hollow.vpn.ui.theme.HollowSansFamily
 import com.hollow.vpn.ui.theme.HollowTracking
 import com.hollow.vpn.ui.theme.HollowLineHeight
 import com.hollow.vpn.ui.theme.hollowPhaseColors
@@ -26,20 +24,15 @@ import com.hollow.vpn.ui.theme.HollowStroke
 import com.hollow.vpn.ui.theme.HollowRadius
 import com.hollow.vpn.ui.theme.HollowSpace
 import com.hollow.vpn.ui.theme.HollowSizes
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,40 +43,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
@@ -95,17 +77,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
 import com.hollow.vpn.vpn.ServerIpDetails
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -114,15 +92,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.hollow.vpn.R
-import com.hollow.vpn.data.FetchingProgressState
-import com.hollow.vpn.data.FetchingStage
 import com.hollow.vpn.data.ServerEntity
 import com.hollow.vpn.ui.ConnectionTelemetryState
-import com.hollow.vpn.ui.components.HollowBlinkingDot
-import com.hollow.vpn.ui.components.HollowBrandShieldLogo
-import com.hollow.vpn.ui.components.HollowIndeterminateBar
 import com.hollow.vpn.ui.components.HollowSlideActionPill
 import com.hollow.vpn.ui.components.HollowStatusBrandRow
 import com.hollow.vpn.ui.components.NothingDotMatrixBackdrop
@@ -134,25 +105,11 @@ import com.hollow.vpn.ui.map.WorldMap
 import com.hollow.vpn.ui.components.CountryFlag
 import com.hollow.vpn.ui.theme.HollowScreenPadding
 import com.hollow.vpn.ui.theme.DotoDisplayFamily
-import com.hollow.vpn.ui.theme.HollowAmber
 import com.hollow.vpn.ui.theme.HollowCream
 import com.hollow.vpn.ui.theme.HollowCreamDivider
-import com.hollow.vpn.ui.theme.HollowCreamSurface
-import com.hollow.vpn.ui.theme.HollowDarkInk
-import com.hollow.vpn.ui.theme.HollowForest
-import com.hollow.vpn.ui.theme.HollowForestCard
-import com.hollow.vpn.ui.theme.HollowForestDivider
-import com.hollow.vpn.ui.theme.HollowForestMuted
 import com.hollow.vpn.ui.theme.HollowInk
-import com.hollow.vpn.ui.theme.HollowAccentText
 import com.hollow.vpn.ui.theme.HollowInkSecondary
-import com.hollow.vpn.ui.theme.HollowLime
-import com.hollow.vpn.ui.theme.HollowObsidian
-import com.hollow.vpn.ui.theme.HollowObsidianDivider
-import com.hollow.vpn.ui.theme.HollowObsidianSurface
-import com.hollow.vpn.ui.theme.HollowOrange
 import com.hollow.vpn.ui.theme.NothingBackdropDot
-import com.hollow.vpn.ui.theme.NothingCanvas
 import com.hollow.vpn.ui.theme.NothingMatrixGreen
 import com.hollow.vpn.ui.theme.NothingMotion
 import com.hollow.vpn.ui.theme.NothingOnCanvas
@@ -160,7 +117,6 @@ import com.hollow.vpn.ui.theme.NothingRed
 import com.hollow.vpn.ui.theme.NothingSurfaceElevated
 import com.hollow.vpn.ui.theme.NothingTopBtnBorder
 import com.hollow.vpn.ui.theme.NothingTopBtnFill
-import com.hollow.vpn.ui.theme.TabularMonoBody
 import com.hollow.vpn.ui.theme.nothingPressScale
 import java.util.Locale
 import kotlin.math.max
@@ -236,7 +192,6 @@ fun ConnectedHomeScreen(
         land = displayInk.copy(alpha = 0.07f), landActive = displayInk.copy(alpha = 0.18f),
         landLine = displayInk.copy(alpha = 0.14f)
     )
-    // Pin = state dot: success when protected, warning while connecting, display when idle.
     val pinTone = when (homePhase) { 2 -> HollowSuccess; 1 -> HollowWarning; else -> NothingRed }
 
     Box(
@@ -580,7 +535,6 @@ private fun HomeContent(
     }
 }
 
-
 private fun formatConnectedFor(seconds: Long): String {
     val s = seconds.coerceAtLeast(0L)
     return String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
@@ -608,7 +562,6 @@ private fun TrayHandle(color: Color, expanded: Boolean, modifier: Modifier = Mod
     )
 }
 
-/** Fully rounded when collapsed; stays a tidy rounded block (not a tall capsule) once the details panel expands. */
 private val ServerCardShape = RoundedCornerShape(36.dp)
 
 @Composable
@@ -663,7 +616,6 @@ private fun ConnectionStatsCard(
                             fontSize = HollowType.Small, lineHeight = HollowLineHeight.Small,
                             color = HollowInk, maxLines = 1, softWrap = false,
                             textAlign = TextAlign.End,
-                            // Fixed slot (10 mono chars) so digits/units never shift the neighbours.
                             modifier = Modifier.widthIn(min = 84.dp)
                         )
                     }
@@ -675,7 +627,6 @@ private fun ConnectionStatsCard(
                             fontSize = HollowType.Small, lineHeight = HollowLineHeight.Small,
                             color = HollowInk, maxLines = 1, softWrap = false,
                             textAlign = TextAlign.End,
-                            // Fixed slot (10 mono chars) so digits/units never shift the neighbours.
                             modifier = Modifier.widthIn(min = 84.dp)
                         )
                     }

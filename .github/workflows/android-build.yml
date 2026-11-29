@@ -10,7 +10,6 @@ on:
 permissions:
   contents: write
 
-# A newer push cancels the older still-running build instead of queueing behind it.
 concurrency:
   group: android-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -19,7 +18,6 @@ env:
   LIBV2RAY_VERSION: v26.10.31
 
 jobs:
-  # Unit tests run in parallel with the APK build, so they no longer delay the APK.
   test:
     name: Unit tests
     runs-on: ubuntu-latest
@@ -40,7 +38,6 @@ jobs:
           path: app/libs/libv2ray.aar
           key: libv2ray-${{ env.LIBV2RAY_VERSION }}
 
-      # Robolectric downloads its android-all jars on every run unless they are cached.
       - name: Cache Robolectric jars
         uses: actions/cache@v4
         with:
@@ -96,7 +93,6 @@ jobs:
             -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      # Only arm64 is published, so only arm64 is built (-PabiOnly). No --no-daemon: the JVM is reused.
       - name: Assemble minified arm64 APK
         run: |
           chmod +x ./gradlew
@@ -117,7 +113,6 @@ jobs:
           path: dist/HollowVPN-arm64-v8a.apk
           if-no-files-found: error
 
-  # Publishing only happens when BOTH the tests and the build passed.
   publish:
     name: Publish to GitHub Release
     needs: [test, build]
@@ -132,7 +127,6 @@ jobs:
           name: hollow-vpn-arm64-apk
           path: dist
 
-      # Direct, un-zipped APK download: Releases page -> "debug-latest" -> HollowVPN-arm64-v8a.apk
       - name: Move debug-latest tag to this commit
         run: |
           git config user.name "github-actions[bot]"

@@ -18,11 +18,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hollow.vpn.ui.theme.HollowInk
 
-/**
- * Nothing 9×9 dot-matrix icons — ported 1:1 from the design system's `G` dictionary
- * (js/nothing-ui.js). Every lit cell is one COMPLETE round dot (drawCircle, never a mask/clip).
- * Size is driven by [size]; the gap between dots is size/20, exactly like `--gs`.
- */
 object NothingGlyphs {
     val bitmaps: Map<String, List<String>> = mapOf(
         "signal" to listOf(".......#.", ".....#.#.", ".....#.#.", "...#.#.#.", "...#.#.#.", "...#.#.#.", ".#.#.#.#.", ".#.#.#.#.", ".#.#.#.#."),
@@ -86,11 +81,6 @@ fun NothingDotGlyph(
     }
 }
 
-
-/**
- * Nothing line icons — the design system's `<symbol viewBox="0 0 24 24">` set, drawn 1:1
- * (stroke 1.6, round caps/joins, no fill). Used for the nav bar (.navbar .ico).
- */
 @Composable
 fun HollowLineIcon(
     name: String,

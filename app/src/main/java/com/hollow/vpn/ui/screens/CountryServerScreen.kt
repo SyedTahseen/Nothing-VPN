@@ -1,6 +1,7 @@
 package com.hollow.vpn.ui.screens
 
 import androidx.compose.foundation.border
+import com.hollow.vpn.ui.components.FastestFlag
 import com.hollow.vpn.ui.components.HollowIcons
 import com.hollow.vpn.ui.components.HollowPill
 import com.hollow.vpn.ui.theme.HollowInkMuted
@@ -23,22 +24,13 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import com.hollow.vpn.ui.theme.HollowDialog
-import com.hollow.vpn.ui.theme.HollowSansFamily
 import com.hollow.vpn.ui.theme.HollowText
-import com.hollow.vpn.ui.theme.HollowTracking
-import com.hollow.vpn.ui.theme.HollowLineHeight
 import com.hollow.vpn.ui.theme.HollowRadius
-import com.hollow.vpn.ui.theme.HollowType
 import com.hollow.vpn.ui.theme.HollowStroke
 import com.hollow.vpn.ui.theme.HollowSpace
 import com.hollow.vpn.ui.theme.HollowSizes
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import com.hollow.vpn.R
-import com.hollow.vpn.ui.theme.LocalHollowIsDark
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,14 +57,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -84,16 +71,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hollow.vpn.data.ServerEntity
 import com.hollow.vpn.data.ServerCategory
 import com.hollow.vpn.data.SubscriptionEntity
@@ -101,21 +84,14 @@ import com.hollow.vpn.data.categoryLabel
 import androidx.compose.runtime.SideEffect
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.shape.CircleShape
-import com.hollow.vpn.ui.theme.HollowAmber
 import java.util.Locale
 import com.hollow.vpn.data.favoriteKey
 import com.hollow.vpn.ui.components.HollowTopSquareButton
 import com.hollow.vpn.ui.components.NothingDottedDivider
 import com.hollow.vpn.ui.components.NothingPillTabRow
 import com.hollow.vpn.ui.theme.HollowScreenPadding
-import com.hollow.vpn.ui.theme.DotoDisplayFamily
-import com.hollow.vpn.ui.theme.HollowCream
-import com.hollow.vpn.ui.theme.HollowCreamDivider
-import com.hollow.vpn.ui.theme.HollowCreamSurface
 import com.hollow.vpn.ui.theme.HollowInk
 import com.hollow.vpn.ui.theme.HollowInkSecondary
-import com.hollow.vpn.ui.theme.HollowOrange
 import com.hollow.vpn.ui.theme.NothingBorder
 import com.hollow.vpn.ui.theme.NothingCanvas
 import com.hollow.vpn.ui.theme.NothingInvertedSurface
@@ -194,9 +170,6 @@ fun CountryServerListScreen(
             ServerSortMode.Latency -> pool.sortedBy { if (it.pingMs > 0) it.pingMs else Int.MAX_VALUE }
         }
     }
-
-    val selectedTabIndex = categories.indexOfFirst { it.key == selectedCategoryKey }.let { if (it >= 0) it else 0 }
-    val activeCategory = categories.getOrNull(selectedTabIndex)
 
     AddServerOverlays(state = addServerState, actions = addServerActions)
 
@@ -730,12 +703,7 @@ private fun FastestServerRow(
             .testTag("server_fastest_row"),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier.size(width = HollowSizes.FlagWidth, height = HollowSizes.FlagHeight),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(HollowIcons.Bolt, contentDescription = null, tint = HollowInk, modifier = Modifier.size(HollowSizes.Icon))
-        }
+        FastestFlag()
         Spacer(modifier = Modifier.width(HollowSpace.Lg))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = "Fastest server", style = HollowText.Body, color = HollowInk, maxLines = 1)

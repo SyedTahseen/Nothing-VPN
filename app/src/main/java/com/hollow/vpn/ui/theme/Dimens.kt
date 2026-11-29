@@ -28,23 +28,17 @@ object HollowSizes {
     val TopBar = 64.dp
     val ServerRow = 64.dp
     val TopBarExpanded = 112.dp
-    val Dock = 80.dp
     val Dot = 8.dp
     val IconSm = 16.dp
     val Icon = 24.dp
     val IconLg = 32.dp
     val Tile = 64.dp
-    val FlagWidth = 30.dp
-    val FlagHeight = 20.dp
-    val CardRowMin = 40.dp
     val SettingRowMin = 56.dp
-    val Border = 1.dp
     val Spinner = 2.dp
     val SwitchWidth = 44.dp
     val SwitchHeight = 24.dp
     val SwitchThumb = 18.dp
     val MaxContent = 800.dp
-    val FocusMaxWidth = 480.dp
 }
 
 val HollowScreenPadding = HollowSpace.Gutter
