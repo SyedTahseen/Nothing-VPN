@@ -38,7 +38,7 @@ val skippedAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64") - shippedA
 
 android {
   namespace = "com.nothing.vpn"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
+  compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
     applicationId = "com.hllow.vpn.snow"

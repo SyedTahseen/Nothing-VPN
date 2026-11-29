@@ -21,7 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import com.nothing.vpn.vpn.NothingWidget
 import com.nothing.vpn.ui.theme.NothingType
 import com.nothing.vpn.ui.theme.NothingDesignMotion

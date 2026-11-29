@@ -68,7 +68,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import com.nothing.vpn.ui.theme.NothingCream
 import com.nothing.vpn.ui.theme.NothingInk
 import com.nothing.vpn.ui.theme.NothingInkSecondary

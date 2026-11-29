@@ -164,7 +164,7 @@ python3 scripts/build-map.py
 ./gradlew testDebugUnitTest
 ```
 
-- You need **JDK 21** and the **Android SDK** (compile SDK 36).
+- You need **JDK 21** and the **Android SDK** (compile SDK 37).
 - The first build downloads `libv2ray.aar` automatically.
 - Debug builds target `arm64-v8a`. Release builds ship `armeabi-v7a` and `arm64-v8a`.
 - Release signing uses the `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` environment variables.
