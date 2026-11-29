@@ -260,6 +260,8 @@ class ResilientFetcher(
                             null
                         }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (_: Exception) {
                     null
                 }

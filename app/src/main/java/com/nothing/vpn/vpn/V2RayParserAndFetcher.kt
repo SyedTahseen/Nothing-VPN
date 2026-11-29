@@ -2083,9 +2083,10 @@ class V2RayParserAndFetcher {
                 else -> "tcp"
             }
         }
+        val explicitSecurity = params?.security?.takeIf { it.isNotBlank() }
         val securityLower = when {
             protocolLower == "hysteria" -> "tls"
-            !params?.security.isNullOrBlank() -> params?.security!!
+            explicitSecurity != null -> explicitSecurity
             server.transport.equals("Reality", ignoreCase = true) || server.publicKey.isNotBlank() -> "reality"
             protocolLower == "shadowsocks" -> "none"
             protocolLower == "trojan" -> "tls"
