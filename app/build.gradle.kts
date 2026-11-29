@@ -11,6 +11,11 @@ val isReleaseOrBundleTask = gradle.startParameter.taskNames.any {
   it.contains("Release", ignoreCase = true) || it.contains("bundle", ignoreCase = true)
 }
 
+// CI can pass -PappVersionName=1.1 -PappVersionCode=10100 (the workflow derives both from the release tag).
+// Without them the old behaviour is kept: version 1.0.<build number> from build_number.properties.
+val versionNameOverride: String? = providers.gradleProperty("appVersionName").orNull?.takeIf { it.isNotBlank() }
+val versionCodeOverride: Int? = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull()
+
 val buildNumberFile = rootProject.file("build_number.properties")
 val currentBuildNumber = buildNumberFile.takeIf { it.isFile }
   ?.readText()
@@ -18,7 +23,7 @@ val currentBuildNumber = buildNumberFile.takeIf { it.isFile }
   ?.toIntOrNull()
   ?: 0
 val buildNumber = currentBuildNumber + if (isReleaseOrBundleTask) 1 else 0
-if (isReleaseOrBundleTask) {
+if (isReleaseOrBundleTask && versionCodeOverride == null) {
   buildNumberFile.writeText(buildNumber.toString())
 }
 
@@ -40,8 +45,8 @@ android {
         abiFilters += listOf("arm64-v8a")
       }
     }
-    versionCode = buildNumber.coerceAtLeast(1)
-    versionName = "1.0.$buildNumber"
+    versionCode = versionCodeOverride ?: buildNumber.coerceAtLeast(1)
+    versionName = versionNameOverride ?: "1.0.$buildNumber"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -51,7 +56,7 @@ android {
       isEnable = isReleaseOrBundleTask
       reset()
       include(*shippedAbis.toTypedArray())
-      isUniversalApk = false
+      isUniversalApk = true
     }
   }
 

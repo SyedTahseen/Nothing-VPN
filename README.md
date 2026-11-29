@@ -69,7 +69,10 @@ Nothing VPN is built on [Xray-core](https://github.com/XTLS/Xray-core), a modern
 ## 📲 Download and install
 
 1. Go to the **[Releases page](https://github.com/irexanon/V2ray/releases)**.
-2. Download the latest file that ends in **`.apk`** (for most modern phones, pick the **arm64-v8a** one).
+2. Download the latest **`.apk`** file:
+   - **`arm64-v8a`** – most phones made after ~2017 (pick this if unsure)
+   - **`armeabi-v7a`** – older 32-bit phones
+   - **`universal`** – works on both, but the file is bigger
 3. Open the file on your phone. If Android asks, allow **"Install from unknown sources"** for your browser or file manager.
 4. Open **Nothing VPN**.
 
@@ -175,7 +178,33 @@ app/src/main/java/com/nothing/vpn/
 └── ui/       Compose screens, components, theme, world map
 ```
 
-GitHub Actions builds and tests every push, and publishes ready-to-install APKs to Releases.
+**Automatic builds and releases**
+
+One workflow, [`.github/workflows/android.yml`](.github/workflows/android.yml), does everything:
+
+- Every push and pull request is **tested and built** (arm64-v8a APK, armeabi-v7a APK, universal APK and AAB). Download the files straight from the run page, no unzipping needed.
+- To **publish a release**, push a version tag:
+
+  ```bash
+  git tag v1.1
+  git push origin v1.1
+  ```
+
+  Or open **Actions → Android → Run workflow** and type a version such as `v1.1`. The release gets all APKs, the AAB and a `SHA256SUMS.txt`.
+- Tags like `v1.1`, `v1.2.3` or `v1.2-beta` work (a `-suffix` marks it as a pre-release). The tag becomes the app's version.
+
+**Signing**
+
+If you add these repository secrets (*Settings → Secrets and variables → Actions*), builds are signed with your release key. Without them, a debug key is used.
+
+| Secret | What it is |
+| --- | --- |
+| `KEYSTORE_BASE64` | Your keystore file, encoded with `base64 -w0 release.jks` |
+| `STORE_PASSWORD` | Keystore password |
+| `KEY_ALIAS` | Key alias (default `upload`) |
+| `KEY_PASSWORD` | Key password (default: same as store password) |
+
+> Keep using the same key for every release. Android only lets people update an app if the new version is signed with the same key as the old one.
 
 ---
 
