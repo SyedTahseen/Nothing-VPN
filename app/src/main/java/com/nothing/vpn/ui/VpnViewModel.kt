@@ -559,7 +559,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
         XrayVpnService.clearLastError()
         _telemetry.update { it.copy(isConnecting = true, connectingStage = 1) }
 
-        val livePing: Int? = when (val probe = fetcher.measureRealXrayDelayOrNull(getApplication(), server, _settings.value)) {
+        val livePing: Int? = when (val probe = fetcher.measureRealXrayDelayOrNull(getApplication(), server, _settings.value, tryBackupOnFailure = true)) {
             is XrayProbeResult.Success -> probe.delayMs
             XrayProbeResult.NativeUnavailable -> withContext(Dispatchers.IO) {
                 fetcher.measureRealTcpLatencyOrNull(server.host, server.port, timeoutMs = 2200)
@@ -758,7 +758,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                 _fetchingProgress.value = FetchingProgressState(
                     isActive = true,
                     stage = FetchingStage.DOWNLOADING,
-                    headline = "Fetching & testing live",
+                    headline = "Fetching servers",
                     detail = "Connecting to subscription feed…"
                 )
                 dao.deleteSubscriptionByUrl(input)
@@ -770,14 +770,10 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 )
 
-                val fetchResult = fetcher.fetchSubscriptionAndRankTop15(
+                val fetchResult = fetcher.fetchSubscriptionServersOnly(
                     subscriptionUrl = input,
                     context = getApplication(),
                     settings = _settings.value,
-                    onProgressState = { progress ->
-                        _fetchingProgress.value = progress
-                        _fetchingStatusMessage.value = progress.detail
-                    },
                     onProgress = { status ->
                         _fetchingStatusMessage.value = status
                     },
@@ -785,24 +781,19 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                 )
 
                 fetchResult.fold(
-                    onSuccess = { topNodes ->
+                    onSuccess = { nodes ->
                         if (_settings.value.subReplaceExisting) {
                             dao.deleteFetchedServersForSubscription(input)
                         }
                         dao.clearSelection()
-                        val marked = topNodes.mapIndexed { index, srv ->
-                            srv.copy(isSelected = index == 0)
-                        }
-                        dao.insertServers(marked)
-                        val fastest = marked.firstOrNull()
-                        if (fastest != null) {
-                            val ip = fetcher.resolveServerIpAddress(fastest.host)
-                            _telemetry.update { it.copy(serverIpLabel = ip) }
-                        }
+                        dao.insertServers(
+                            nodes.mapIndexed { index, srv -> srv.copy(pingMs = 0, isSelected = index == 0) }
+                        )
                         if (_currentScreen.value == VpnScreen.SPLASH_FETCHING) {
                             _screenStack.value = listOf(VpnScreen.CONNECTED_HOME, VpnScreen.SERVER_LIST)
                             _currentScreen.value = VpnScreen.SERVER_LIST
                         }
+                        testSubscriptionServersInBackground(input)
                     },
                     onFailure = { err ->
                         _addServerRequest.value = AddServerRequest.SUBSCRIPTION
@@ -811,6 +802,72 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                 )
             } finally {
                 _fetchingProgress.value = FetchingProgressState(isActive = false, stage = FetchingStage.IDLE)
+            }
+        }
+    }
+
+    private fun testSubscriptionServersInBackground(subscriptionUrl: String) {
+        repingJob?.cancel()
+        repingJob = viewModelScope.launch {
+            _isRepingAll.value = true
+            try {
+                val initial = dao.getAllServersOnce()
+                    .filter { !it.isCustom && it.subscriptionUrl.trim() == subscriptionUrl }
+                if (initial.isEmpty()) return@launch
+                val initialSelectedId = initial.firstOrNull { it.isSelected }?.id
+
+                val enriched = fetcher.enrichCountryAndIp(initial)
+                enriched.forEach { s ->
+                    dao.updateServerGeo(s.id, s.countryName, s.countryCode, s.resolvedIp, s.protocolDisplay)
+                }
+                val enrichedById = enriched.associateBy { it.id }
+
+                val exitGeoSem = kotlinx.coroutines.sync.Semaphore(3)
+                val results = coroutineScope {
+                    initial.map { server ->
+                        async {
+                            val ping = verifyServerLatencyOrNull(server)
+                            if (ping != null) {
+                                dao.updateServerPing(server.id, ping, System.currentTimeMillis())
+
+                                val e = enrichedById[server.id]
+                                if (e != null && fetcher.needsExitCountryCheck(server, e.countryCode)) {
+                                    exitGeoSem.withPermit {
+                                        fetcher.measureExitCountry(server, _settings.value)
+                                    }?.let { (name, code) ->
+                                        val label = name.ifBlank { code }
+                                        dao.updateServerGeo(server.id, label, code, e.resolvedIp, e.protocolDisplay)
+                                    }
+                                }
+                            }
+                            server.id to ping
+                        }
+                    }.awaitAll()
+                }
+
+                val passed = results.filter { it.second != null }
+                if (passed.isEmpty()) {
+                    showMessage("Tested ${initial.size} server(s), none passed proxy check")
+                    return@launch
+                }
+
+                results.filter { it.second == null }.forEach { (id, _) ->
+                    val stillSelected = dao.getAllServersOnce().firstOrNull { it.id == id }?.isSelected == true
+                    if (!stillSelected) dao.deleteServerById(id)
+                }
+                val ranked = passed.sortedBy { it.second }
+                ranked.forEachIndexed { index, (id, _) ->
+                    dao.updateServerRank(id, index < 15, index + 1)
+                }
+
+                val busy = _telemetry.value.isConnected || _telemetry.value.isConnecting
+                val current = dao.getAllServersOnce().firstOrNull { it.isSelected }
+                if (!busy && (current == null || current.id == initialSelectedId)) {
+                    dao.clearSelection()
+                    dao.markSelected(ranked.first().first)
+                }
+            } finally {
+                _isRepingAll.value = false
             }
         }
     }

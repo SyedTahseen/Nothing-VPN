@@ -11,13 +11,9 @@ val isReleaseOrBundleTask = gradle.startParameter.taskNames.any {
   it.contains("Release", ignoreCase = true) || it.contains("bundle", ignoreCase = true)
 }
 
-// CI can pass -PappVersionName=1.1 -PappVersionCode=10100 (the workflow derives both from the release tag).
-// Without them the old behaviour is kept: version 1.0.<build number> from build_number.properties.
 val versionNameOverride: String? = providers.gradleProperty("appVersionName").orNull?.takeIf { it.isNotBlank() }
 val versionCodeOverride: Int? = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull()
 
-// ABI-split APKs and an AAB can't be built in the same Gradle run (AGP refuses), so splits are
-// switched off whenever a bundle task is requested. The AAB itself still contains both ABIs.
 val isBundleTask = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
 
 val buildNumberFile = rootProject.file("build_number.properties")

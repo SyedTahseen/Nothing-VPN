@@ -73,6 +73,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -172,6 +174,8 @@ fun CountryServerListScreen(
     }
 
     AddServerOverlays(state = addServerState, actions = addServerActions)
+
+    var subBarHeightPx by remember { mutableStateOf(0) }
 
     Box(
         modifier = Modifier
@@ -420,14 +424,14 @@ fun CountryServerListScreen(
                 Spacer(modifier = Modifier.height(NothingSpace.Md))
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(NothingRadius.Md),
-                    color = NothingSurfaceElevated,
-                    border = BorderStroke(NothingStroke.Hairline, NothingBorder)
+                    shape = com.nothing.vpn.ui.theme.NothingBar.CardShape,
+                    color = com.nothing.vpn.ui.theme.NothingBar.Fill,
+                    border = BorderStroke(NothingStroke.Hairline, com.nothing.vpn.ui.theme.NothingBar.Border)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = NothingSpace.Lg, vertical = NothingSpace.Md),
+                            .padding(horizontal = NothingSpace.Xl, vertical = NothingSpace.Md),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -471,7 +475,7 @@ fun CountryServerListScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .testTag("server_lazy_column"),
-                contentPadding = PaddingValues(bottom = NothingSpace.Xxl + bottomContentPadding)
+                contentPadding = PaddingValues(bottom = NothingSpace.Xxl + bottomContentPadding + with(LocalDensity.current) { subBarHeightPx.toDp() })
             ) {
                 if (displayedServers.isEmpty()) {
                     item(key = "empty_state") {
@@ -570,18 +574,25 @@ fun CountryServerListScreen(
                 }
             }
 
-            val activeSub = if (favOnly) null else subscriptions.firstOrNull { it.url.trim() == selectedCategoryKey }
-            val lastSub = remember { mutableStateOf<SubscriptionEntity?>(null) }
-            SideEffect { if (activeSub != null) lastSub.value = activeSub }
-            AnimatedVisibility(
-                modifier = Modifier.padding(bottom = bottomContentPadding),
-                visible = activeSub != null,
-                enter = fadeIn(tween(NothingDesignMotion.Standard)) + expandVertically(tween(NothingDesignMotion.Standard)),
-                exit = fadeOut(tween(NothingDesignMotion.Fast)) + shrinkVertically(tween(NothingDesignMotion.Fast))
-            ) {
-                (activeSub ?: lastSub.value)?.let { sub ->
-                    SubscriptionInfoBar(sub = sub, onCopy = { onCopySubscription(sub.url.trim()) })
-                }
+        }
+
+        val activeSub = if (favOnly) null else subscriptions.firstOrNull { it.url.trim() == selectedCategoryKey }
+        val lastSub = remember { mutableStateOf<SubscriptionEntity?>(null) }
+        SideEffect { if (activeSub != null) lastSub.value = activeSub }
+        AnimatedVisibility(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .widthIn(max = NothingSizes.MaxContent)
+                .fillMaxWidth()
+                .padding(horizontal = NothingScreenPadding)
+                .padding(bottom = bottomContentPadding)
+                .onSizeChanged { subBarHeightPx = it.height },
+            visible = activeSub != null,
+            enter = fadeIn(tween(NothingDesignMotion.Standard)) + expandVertically(tween(NothingDesignMotion.Standard)),
+            exit = fadeOut(tween(NothingDesignMotion.Fast)) + shrinkVertically(tween(NothingDesignMotion.Fast))
+        ) {
+            (activeSub ?: lastSub.value)?.let { sub ->
+                SubscriptionInfoBar(sub = sub, onCopy = { onCopySubscription(sub.url.trim()) })
             }
         }
     }
@@ -779,15 +790,15 @@ private fun SubscriptionInfoBar(sub: SubscriptionEntity, onCopy: () -> Unit) {
     }
 
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(top = NothingSpace.Sm),
-        shape = RoundedCornerShape(NothingRadius.Md),
-        color = NothingSurfaceElevated,
-        border = BorderStroke(NothingStroke.Hairline, NothingBorder)
+        modifier = Modifier.fillMaxWidth(),
+        shape = com.nothing.vpn.ui.theme.NothingBar.CardShape,
+        color = com.nothing.vpn.ui.theme.NothingBar.Fill,
+        border = BorderStroke(NothingStroke.Hairline, com.nothing.vpn.ui.theme.NothingBar.Border)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = NothingSpace.Lg, end = NothingSpace.Xs, top = NothingSpace.Sm, bottom = NothingSpace.Sm)
+                .padding(start = NothingSpace.Xl, end = NothingSpace.Xs, top = NothingSpace.Md, bottom = NothingSpace.Md)
                 .testTag("subscription_info_bar"),
             verticalAlignment = Alignment.CenterVertically
         ) {

@@ -77,6 +77,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -279,8 +283,8 @@ fun NothingBottomNavigationBar(
                 .fillMaxWidth()
                 .height(NavBarHeight),
             shape = com.nothing.vpn.ui.theme.NothingBar.Shape,
-            color = com.nothing.vpn.ui.theme.NothingPillNavFill,
-            border = BorderStroke(NothingStroke.Hairline, com.nothing.vpn.ui.theme.NothingLine2)
+            color = com.nothing.vpn.ui.theme.NothingBar.Fill,
+            border = BorderStroke(NothingStroke.Hairline, com.nothing.vpn.ui.theme.NothingBar.Border)
         ) {
             Row(
                 modifier = Modifier
@@ -374,6 +378,11 @@ private fun RowScope.NothingBottomNavItem(
     }
 }
 
+private const val SlideHintCycleMs = 1500
+private const val SlideHintDim = 0.22f
+private const val SlideHintRange = 0.6f
+private const val SlideCommitThreshold = 0.85f
+
 @Composable
 fun NothingSlideActionPill(
     label: String,
@@ -386,44 +395,54 @@ fun NothingSlideActionPill(
     borderColor: Color = NothingCreamDivider,
     reverse: Boolean = false,
     chevronColor: Color = Color.White,
-    contentLabel: String = label
+    contentLabel: String = label,
+    enabled: Boolean = true
 ) {
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val trackPadding = NothingSpace.Xs
-    val thumbHeight = com.nothing.vpn.ui.theme.NothingBar.Height - trackPadding * 2
-    val thumbWidth = thumbHeight * 1.32f
-    val dir = if (reverse) -1f else 1f
+    val currentOnComplete by rememberUpdatedState(onSlideComplete)
 
-    val nudgeMotion = rememberInfiniteTransition(label = "slide_nudge")
-    val wave by nudgeMotion.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "slide_chevron_wave"
+    val trackPadding = NothingSpace.Xs
+    val trackHeight = com.nothing.vpn.ui.theme.NothingBar.Height
+    val thumbHeight = trackHeight - trackPadding * 2
+    val thumbWidth = thumbHeight * 1.36f
+    val dir = if (reverse) -1f else 1f
+    val shape = com.nothing.vpn.ui.theme.NothingBar.Shape
+    val ease = com.nothing.vpn.ui.theme.NothingMotion.FluidEase
+
+    val dim by animateFloatAsState(
+        targetValue = if (enabled) 1f else 0.4f,
+        animationSpec = tween(NothingDesignMotion.Fast, easing = ease),
+        label = "slide_dim"
     )
 
-    val interactionSource = remember { MutableInteractionSource() }
-    val shape = com.nothing.vpn.ui.theme.NothingBar.Shape
+    val hintMotion = rememberInfiniteTransition(label = "slide_hint")
+    val phase by hintMotion.animateFloat(
+        initialValue = 0f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = SlideHintCycleMs, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "slide_hint_phase"
+    )
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(com.nothing.vpn.ui.theme.NothingBar.Height)
+            .height(trackHeight)
+            .alpha(dim)
             .clip(shape)
             .background(trackColor)
             .border(NothingStroke.Hairline, borderColor, shape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(),
-                role = Role.Button,
-                onClick = onSlideComplete
-            )
-            .semantics { contentDescription = contentLabel }
+            .semantics(mergeDescendants = true) {
+                contentDescription = contentLabel
+                role = Role.Button
+                if (enabled) {
+                    onClick(label = contentLabel) { currentOnComplete(); true }
+                }
+            }
     ) {
         val maxOffsetPx = with(density) {
             (maxWidth - thumbWidth - trackPadding * 2).toPx().coerceAtLeast(1f)
@@ -437,33 +456,31 @@ fun NothingSlideActionPill(
             modifier = Modifier
                 .align(endAlign)
                 .padding(horizontal = NothingSpace.Xl)
-                .size(width = 32.dp, height = 20.dp)
-                .alpha((1f - progress * 2f).coerceIn(0f, 1f))
+                .size(width = 30.dp, height = 14.dp)
+                .alpha((1f - progress * 1.6f).coerceIn(0f, 1f))
         ) {
-            val chevW = size.width / 3.4f
-            val gap = (size.width - chevW) / 2f
-            val stroke = 2.5.dp.toPx()
-            val rest = floatArrayOf(1f, 0.7f, 0.45f)
-            val pos = wave * 3f
+            val chevW = 7.dp.toPx()
+            val gap = (size.width - chevW * 3f) / 2f
+            val stroke = 1.6.dp.toPx()
             for (i in 0..2) {
-                val pulse = (1f - kotlin.math.abs(pos - (i + 0.5f))).coerceIn(0f, 1f)
-                val a = (rest[i] * 0.45f + pulse * 0.55f).coerceIn(0f, 1f)
-                val left = i * gap
+                val order = if (reverse) 2 - i else i
+                val a = ((phase - order) % 3f + 3f) % 3f
+                val alpha = SlideHintDim + SlideHintRange * (1f - a / 3f)
+                val x = i * (chevW + gap)
                 val path = Path().apply {
                     if (!reverse) {
-                        moveTo(left, 0f)
-                        lineTo(left + chevW, size.height / 2f)
-                        lineTo(left, size.height)
-                    } else {
-                        val x = size.width - left
                         moveTo(x, 0f)
-                        lineTo(x - chevW, size.height / 2f)
+                        lineTo(x + chevW, size.height / 2f)
                         lineTo(x, size.height)
+                    } else {
+                        moveTo(x + chevW, 0f)
+                        lineTo(x, size.height / 2f)
+                        lineTo(x + chevW, size.height)
                     }
                 }
                 drawPath(
                     path = path,
-                    color = chevronColor.copy(alpha = a),
+                    color = chevronColor.copy(alpha = alpha),
                     style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
             }
@@ -481,8 +498,8 @@ fun NothingSlideActionPill(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 64.dp)
-                .alpha((1f - progress * 1.45f).coerceIn(0f, 1f))
+                .padding(horizontal = thumbWidth + trackPadding * 2)
+                .alpha((1f - progress * 1.4f).coerceIn(0f, 1f))
         )
 
         Box(
@@ -493,46 +510,45 @@ fun NothingSlideActionPill(
                 .size(width = thumbWidth, height = thumbHeight)
                 .clip(shape)
                 .background(thumbColor)
-                .pointerInput(maxOffsetPx, label, reverse) {
+                .pointerInput(maxOffsetPx, label, reverse, enabled) {
+                    if (!enabled) return@pointerInput
                     detectHorizontalDragGestures(
                         onDragEnd = {
                             scope.launch {
-                                if (offsetX.value >= maxOffsetPx * 0.65f) {
-                                    offsetX.animateTo(maxOffsetPx, tween(NothingDesignMotion.Quick))
+                                if (offsetX.value >= maxOffsetPx * SlideCommitThreshold) {
+                                    offsetX.animateTo(maxOffsetPx, tween(NothingDesignMotion.Quick, easing = ease))
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onSlideComplete()
+                                    currentOnComplete()
+                                    delay(400)
                                     offsetX.snapTo(0f)
                                 } else {
-                                    offsetX.animateTo(
-                                        0f,
-                                        tween(NothingDesignMotion.Fast, easing = com.nothing.vpn.ui.theme.NothingMotion.FluidEase)
-                                    )
+                                    offsetX.animateTo(0f, tween(NothingDesignMotion.Fast, easing = ease))
                                 }
                             }
                         },
                         onDragCancel = {
-                            scope.launch { offsetX.animateTo(0f, tween(NothingDesignMotion.Fast, easing = com.nothing.vpn.ui.theme.NothingMotion.FluidEase)) }
+                            scope.launch { offsetX.animateTo(0f, tween(NothingDesignMotion.Fast, easing = ease)) }
                         },
                         onHorizontalDrag = { change, dragAmount ->
                             change.consume()
                             scope.launch {
-                                val next = (offsetX.value + dragAmount * dir).coerceIn(0f, maxOffsetPx)
-                                offsetX.snapTo(next)
+                                offsetX.snapTo((offsetX.value + dragAmount * dir).coerceIn(0f, maxOffsetPx))
                             }
                         }
                     )
                 },
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.size(width = 18.dp, height = 10.dp)) {
-                val r = 1.3.dp.toPx()
+
+            Canvas(modifier = Modifier.size(width = 22.dp, height = 16.dp)) {
+                val r = 1.4.dp.toPx()
                 for (row in 0..1) for (col in 0..2) {
                     drawCircle(
                         color = arrowColor,
                         radius = r,
                         center = Offset(
-                            x = col * (size.width / 2f),
-                            y = row * size.height
+                            x = size.width * (0.17f + col * 0.33f),
+                            y = size.height * (0.3f + row * 0.4f)
                         )
                     )
                 }
@@ -636,6 +652,8 @@ private fun DrawScope.nordicCross(bg: Long, cross: Long, inner: Long? = null) {
     }
 }
 
+val NothingFlagShape = RoundedCornerShape(5.dp)
+
 @Composable
 fun CountryFlag(
     countryCode: String?,
@@ -651,7 +669,7 @@ fun CountryFlag(
             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
             modifier = modifier
                 .size(width, height)
-                .clip(RoundedCornerShape(NothingRadius.Bar))
+                .clip(NothingFlagShape)
         )
     } else {
         CanvasCountryFlag(countryCode = countryCode, modifier = modifier, width = width, height = height)
@@ -675,7 +693,7 @@ fun FastestFlag(
         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         modifier = modifier
             .size(width, height)
-            .clip(RoundedCornerShape(NothingRadius.Bar))
+            .clip(NothingFlagShape)
     )
 }
 
@@ -691,7 +709,7 @@ private fun CanvasCountryFlag(
     Canvas(
         modifier = modifier
             .size(width, height)
-            .clip(RoundedCornerShape(NothingRadius.Bar))
+            .clip(NothingFlagShape)
     ) {
         val w = size.width
         val h = size.height

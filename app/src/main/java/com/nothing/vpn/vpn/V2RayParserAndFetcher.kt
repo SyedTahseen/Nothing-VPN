@@ -88,6 +88,7 @@ class V2RayParserAndFetcher {
     private val resilientFetcher = ResilientFetcher(httpClient)
     private val resolvedIpCache = ConcurrentHashMap<String, String>()
     private val geoIpCache = ConcurrentHashMap<String, Pair<String, String>>()
+    private val exitGeoCache = ConcurrentHashMap<String, Pair<String, String>>()
     private val serverDetailsCache = ConcurrentHashMap<String, ServerIpDetails>()
 
     @Volatile
@@ -131,6 +132,140 @@ class V2RayParserAndFetcher {
             Result.failure(e)
         }
     }
+
+    suspend fun fetchSubscriptionServersOnly(
+        subscriptionUrl: String,
+        context: Context? = null,
+        settings: AppSettingsState = AppSettingsState(),
+        maxCandidates: Int = 340,
+        onProgress: (String) -> Unit = {},
+        onSubscriptionMeta: suspend (String, SubscriptionMeta) -> Unit = { _, _ -> }
+    ): Result<List<ServerEntity>> = withContext(Dispatchers.IO) {
+        try {
+            val cleanUrl = subscriptionUrl.trim()
+            require(cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://")) {
+                "Subscription link must start with https:// or http://"
+            }
+
+            val seenKeys = ConcurrentHashMap.newKeySet<String>()
+            val subnetCounts = ConcurrentHashMap<String, AtomicInteger>()
+            val countryHintCounts = ConcurrentHashMap<String, AtomicInteger>()
+            val cfSniSeen = ConcurrentHashMap.newKeySet<String>()
+            val collected = ConcurrentLinkedQueue<ServerEntity>()
+            val acceptedCount = AtomicInteger(0)
+            val parsedCount = AtomicInteger(0)
+
+            fun acceptBatch(batchText: String) {
+                val rawParsed = parseImportPayload(rawInput = batchText, subscriptionUrl = cleanUrl, isCustom = false)
+                val validNodes = rawParsed.filter { server ->
+                    server.host.isNotBlank() &&
+                        !server.host.contains(" ") &&
+                        server.port in 1..65535 &&
+                        server.uuidOrPassword.isNotBlank() &&
+                        !(server.transport.equals("Reality", ignoreCase = true) && server.publicKey.isBlank())
+                }
+                for (candidate in ProtocolRanker.prioritizeCandidates(validNodes)) {
+                    parsedCount.incrementAndGet()
+                    val key = "${candidate.protocolCore.lowercase()}:${candidate.host.lowercase()}:${candidate.port}:${candidate.uuidOrPassword}:${candidate.sni.lowercase()}"
+                    if (!seenKeys.add(key)) continue
+                    if (acceptedCount.get() >= maxCandidates) continue
+
+                    if (isCloudflareAnycastHost(candidate.host)) {
+                        val cfKey = "${candidate.sni.ifBlank { candidate.host }}:${candidate.uuidOrPassword}"
+                        if (!cfSniSeen.add(cfKey)) continue
+                        if (cfSniSeen.size > 36) continue
+                    } else {
+                        val parts = candidate.host.split(".")
+                        val subnetKey = if (parts.size == 4 && parts[0].toIntOrNull() != null) {
+                            "${parts[0]}.${parts[1]}"
+                        } else {
+                            candidate.host.takeLast(8).lowercase()
+                        }
+                        if (subnetCounts.computeIfAbsent(subnetKey) { AtomicInteger(0) }.incrementAndGet() > 8) continue
+                    }
+
+                    val hintCode = candidate.countryCode.takeIf { it.length == 2 && it != "XX" }
+                        ?: detectExplicitCountryCode("${candidate.countryName} ${candidate.sni} ${candidate.host}")
+                    if (hintCode != null) {
+                        if (countryHintCounts.computeIfAbsent(hintCode) { AtomicInteger(0) }.incrementAndGet() > 18) continue
+                    }
+
+                    collected.add(candidate)
+                    acceptedCount.incrementAndGet()
+                }
+                onProgress("Found ${acceptedCount.get()} servers…")
+            }
+
+            onProgress("Connecting to subscription feed…")
+            val outcome = resilientFetcher.fetchSubscriptionStreaming(
+                url = cleanUrl,
+                context = context,
+                mirrorsEnabled = settings.mirrorsEnabled,
+                onRouteSelected = { onProgress("Downloading servers…") },
+                onBatchText = { batch -> acceptBatch(batch) }
+            )
+            val fetched = outcome.getOrElse { return@withContext Result.failure(it) }
+            if (!fetched.fromCache) {
+                val meta = SubscriptionMeta.parse(fetched.headers, fetched.body)
+                if (!meta.isEmpty) onSubscriptionMeta(cleanUrl, meta)
+            }
+            if (collected.isEmpty()) {
+                return@withContext Result.failure(
+                    IllegalArgumentException("No valid server nodes found at this URL.")
+                )
+            }
+            Result.success(collected.toList())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun enrichCountryAndIp(servers: List<ServerEntity>): List<ServerEntity> = coroutineScope {
+        val dnsSem = Semaphore(32)
+        val withIps = servers.map { server ->
+            async(Dispatchers.IO) {
+                dnsSem.withPermit { server.copy(resolvedIp = resolveServerIpAddress(server.host)) }
+            }
+        }.awaitAll()
+        val geoMap = fetchBatchGeoIpMap(withIps.map { it.resolvedIp }.distinct())
+        withIps.map { server ->
+            val explicitCode = server.countryCode.takeIf { it.length == 2 && it != "XX" }
+            val geo = geoMap[server.resolvedIp]
+                ?.takeUnless { isCloudflareAnycastHost(server.host) && explicitCode != null }
+            val code = geo?.second
+                ?: explicitCode
+                ?: detectExplicitCountryCode(server.sni.ifBlank { server.host })
+                ?: "XX"
+            val name = geo?.first?.takeIf { it.isNotBlank() } ?: countryNameFromIsoCode(code)
+            server.copy(
+                countryName = name,
+                countryCode = code,
+                protocolDisplay = "V2Ray · ${server.transport} · ${server.resolvedIp}"
+            )
+        }
+    }
+
+    fun needsExitCountryCheck(server: ServerEntity, geoCode: String?): Boolean {
+        val explicit = server.countryCode.takeIf { it.length == 2 && it != "XX" }
+        return isCloudflareAnycastHost(server.host) || geoCode.isNullOrBlank() || geoCode == "XX" ||
+            (explicit != null && explicit != geoCode)
+    }
+
+    suspend fun measureExitCountry(server: ServerEntity, settings: AppSettingsState): Pair<String, String>? =
+        withContext(Dispatchers.IO) {
+            val key = "${server.host}:${server.port}:${server.uuidOrPassword}"
+            exitGeoCache[key]?.let { return@withContext it }
+            try {
+                ThroughputProbe.measureExitGeo(server, this@V2RayParserAndFetcher, settings)
+                    ?.also { exitGeoCache[key] = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            }
+        }
 
     suspend fun fetchMultipleSubscriptionsAndRankTop15(
         subscriptions: List<SubscriptionEntity>,
@@ -641,7 +776,7 @@ class V2RayParserAndFetcher {
         return selected
     }
 
-    private fun isCloudflareAnycastHost(host: String): Boolean {
+    internal fun isCloudflareAnycastHost(host: String): Boolean {
         val trimmed = host.trim().lowercase()
         if (trimmed.contains("cloudflare")) return true
         val parts = trimmed.split(".")
@@ -831,6 +966,26 @@ class V2RayParserAndFetcher {
             withResolvedIps to batchGeoMap
         }
 
+        val exitGeoTask = async(Dispatchers.IO) {
+            val (withIps, geoMap) = geoTask.await()
+            if (context == null || nativeUnavailable) return@async emptyMap<String, Pair<String, String>>()
+            val exitSem = Semaphore(3)
+            withIps.filter { server ->
+                val explicit = server.countryCode.takeIf { it.length == 2 && it != "XX" }
+                val geo = geoMap[server.resolvedIp]
+                isCloudflareAnycastHost(server.host) || geo == null || (explicit != null && geo.second != explicit)
+            }.take(45).map { server ->
+                async(Dispatchers.IO) {
+                    val key = "${server.host}:${server.port}:${server.uuidOrPassword}"
+                    exitGeoCache[key]?.let { return@async key to it }
+                    exitSem.withPermit {
+                        ThroughputProbe.measureExitGeo(server, this@V2RayParserAndFetcher, settings)
+                            ?.also { exitGeoCache[key] = it }
+                    }?.let { key to it }
+                }
+            }.awaitAll().filterNotNull().toMap()
+        }
+
         val speedTask = async(Dispatchers.IO) {
             val speedMap = mutableMapOf<String, Double>()
             if (context != null && verified.isNotEmpty() && !nativeUnavailable) {
@@ -862,12 +1017,15 @@ class V2RayParserAndFetcher {
 
         val (withResolvedIps, batchGeoMap) = geoTask.await()
         val speedMap = speedTask.await()
+        val exitGeoMap = exitGeoTask.await()
 
         val enrichedCandidates = withResolvedIps.map { server ->
             val key = "${server.host}:${server.port}:${server.uuidOrPassword}"
             val measuredSpeed = speedMap[key] ?: server.lastSpeedMbps
             val explicitCode = server.countryCode.takeIf { it.length == 2 && it != "XX" }
-            val geoResult = batchGeoMap[server.resolvedIp]
+
+            val geoResult = exitGeoMap[key]
+                ?: batchGeoMap[server.resolvedIp]?.takeUnless { isCloudflareAnycastHost(server.host) && explicitCode != null }
 
             val finalCode = geoResult?.second
                 ?: explicitCode
@@ -889,9 +1047,9 @@ class V2RayParserAndFetcher {
             .groupBy { it.countryCode.ifBlank { "XX" }.uppercase() }
             .values
             .map { group ->
+
                 group.sortedWith(
-                    compareByDescending<ServerEntity> { it.lastSpeedMbps }
-                        .thenBy { if (it.pingMs > 0) it.pingMs else Int.MAX_VALUE }
+                    compareBy<ServerEntity> { if (it.pingMs > 0) it.pingMs else Int.MAX_VALUE }
                         .thenBy { it.protocolTier }
                 ).take(maxPerCountry.coerceAtLeast(1))
             }
@@ -899,8 +1057,7 @@ class V2RayParserAndFetcher {
         groupedByCountry
             .flatten()
             .sortedWith(
-                compareByDescending<ServerEntity> { it.lastSpeedMbps }
-                    .thenBy { if (it.pingMs > 0) it.pingMs else Int.MAX_VALUE }
+                compareBy<ServerEntity> { if (it.pingMs > 0) it.pingMs else Int.MAX_VALUE }
                     .thenBy { it.protocolTier }
             )
             .mapIndexed { index, item ->
@@ -1239,12 +1396,36 @@ class V2RayParserAndFetcher {
         context: Context,
         server: ServerEntity,
         settings: AppSettingsState = AppSettingsState(),
-        tryBackupOnFailure: Boolean = true
+        tryBackupOnFailure: Boolean = false
     ): XrayProbeResult = withContext(Dispatchers.IO) {
         try {
             ensureCoreEnvInitialized(context)
-            val baseConfig = resolveConfigJson(server)
-            val testConfig = applyRuntimeSettingsToXrayJson(baseConfig, settings.copy(tunMode = false))
+
+            val isUdpBased = server.protocolCore.contains("Hysteria", ignoreCase = true) ||
+                server.protocolCore.contains("WireGuard", ignoreCase = true)
+            if (!isUdpBased && measureRealTcpLatencyOrNull(server.host, server.port, REAL_PING_TCP_PRECHECK_MS) == null) {
+                return@withContext XrayProbeResult.Unreachable
+            }
+
+            val testConfig = buildRealPingConfig(resolveConfigJson(server), settings)
+            realPingGate.withPermit { measureWithConfig(testConfig, settings, tryBackupOnFailure) }
+        } catch (_: UnsatisfiedLinkError) {
+            XrayProbeResult.NativeUnavailable
+        } catch (_: NoClassDefFoundError) {
+            XrayProbeResult.NativeUnavailable
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            XrayProbeResult.Unreachable
+        }
+    }
+
+    private fun measureWithConfig(
+        testConfig: String,
+        settings: AppSettingsState,
+        tryBackupOnFailure: Boolean
+    ): XrayProbeResult {
+        run {
             val primaryDelay = try {
                 Libv2ray.measureOutboundDelay(testConfig, ProbeUrls.primaryFor(settings))
             } catch (e: UnsatisfiedLinkError) {
@@ -1255,10 +1436,10 @@ class V2RayParserAndFetcher {
                 -1L
             }
             if (primaryDelay > 0L) {
-                return@withContext XrayProbeResult.Success(primaryDelay.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                return XrayProbeResult.Success(primaryDelay.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
             }
             if (!tryBackupOnFailure) {
-                return@withContext XrayProbeResult.Unreachable
+                return XrayProbeResult.Unreachable
             }
             val backupDelay = try {
                 Libv2ray.measureOutboundDelay(testConfig, ProbeUrls.backupFor(settings))
@@ -1269,17 +1450,34 @@ class V2RayParserAndFetcher {
             } catch (_: Throwable) {
                 -1L
             }
-            if (backupDelay > 0L) {
+            return if (backupDelay > 0L) {
                 XrayProbeResult.Success(backupDelay.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
             } else {
                 XrayProbeResult.Unreachable
             }
-        } catch (_: UnsatisfiedLinkError) {
-            XrayProbeResult.NativeUnavailable
-        } catch (_: NoClassDefFoundError) {
-            XrayProbeResult.NativeUnavailable
-        } catch (_: Throwable) {
-            XrayProbeResult.Unreachable
+        }
+    }
+
+    internal fun buildRealPingConfig(baseConfig: String, settings: AppSettingsState): String {
+        val full = applyRuntimeSettingsToXrayJson(baseConfig, settings.copy(tunMode = false))
+        return try {
+            val root = JSONObject(full)
+            root.put("inbounds", JSONArray())
+            root.remove("dns")
+            root.remove("fakedns")
+            root.remove("stats")
+            root.remove("policy")
+            root.optJSONObject("routing")?.put("rules", JSONArray())
+            root.optJSONArray("outbounds")?.let { outs ->
+                for (i in 0 until outs.length()) {
+                    val ob = outs.optJSONObject(i) ?: continue
+                    val network = ob.optJSONObject("streamSettings")?.optString("network").orEmpty()
+                    if (network != "xdrive") ob.remove("mux")
+                }
+            }
+            root.toString()
+        } catch (_: Exception) {
+            full
         }
     }
 
@@ -2657,5 +2855,9 @@ class V2RayParserAndFetcher {
     }
 
     companion object {
+
+        private const val REAL_PING_CONCURRENCY = 16
+        private const val REAL_PING_TCP_PRECHECK_MS = 1000
+        private val realPingGate = Semaphore(REAL_PING_CONCURRENCY)
     }
 }

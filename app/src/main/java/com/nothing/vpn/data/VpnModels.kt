@@ -413,6 +413,15 @@ interface VpnDao {
     @Update
     suspend fun updateServer(server: ServerEntity)
 
+    @Query("UPDATE vpn_servers SET countryName = :name, countryCode = :code, resolvedIp = :ip, protocolDisplay = :display WHERE id = :id")
+    suspend fun updateServerGeo(id: Long, name: String, code: String, ip: String, display: String)
+
+    @Query("UPDATE vpn_servers SET pingMs = :ping, lastAliveAt = :alive, failCount = 0 WHERE id = :id")
+    suspend fun updateServerPing(id: Long, ping: Int, alive: Long)
+
+    @Query("UPDATE vpn_servers SET isRecommendedTop15 = :top, rankOrder = :rank WHERE id = :id")
+    suspend fun updateServerRank(id: Long, top: Boolean, rank: Int)
+
     @Query("UPDATE vpn_servers SET isSelected = 0")
     suspend fun clearSelection()
 

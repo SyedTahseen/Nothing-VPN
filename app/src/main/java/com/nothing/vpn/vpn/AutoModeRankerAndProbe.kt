@@ -178,6 +178,69 @@ object ThroughputProbe {
         }
     }
 
+    fun measureExitGeo(
+        server: ServerEntity,
+        parser: V2RayParserAndFetcher,
+        settings: AppSettingsState
+    ): Pair<String, String>? {
+        val socksPort = findFreePort() ?: return null
+        val baseJson = parser.resolveConfigJson(server)
+        val socksConfig = buildSocksProbeConfig(
+            baseJson = parser.applyRuntimeSettingsToXrayJson(baseJson, settings.copy(tunMode = false)),
+            socksPort = socksPort
+        ) ?: return null
+
+        val controller = try {
+            Libv2ray.newCoreController(object : CoreCallbackHandler {
+                override fun startup(): Long = 0
+                override fun shutdown(): Long = 0
+                override fun onEmitStatus(level: Long, message: String?): Long = 0
+            })
+        } catch (_: Throwable) {
+            return null
+        }
+
+        return try {
+            controller.startLoop(socksConfig, 0)
+            var waited = 0
+            while (!controller.isRunning && waited < 1500) {
+                Thread.sleep(50)
+                waited += 50
+            }
+            if (!controller.isRunning) return null
+            val client = OkHttpClient.Builder()
+                .proxy(Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", socksPort)))
+                .connectTimeout(5, TimeUnit.SECONDS)
+                .readTimeout(5, TimeUnit.SECONDS)
+                .callTimeout(8, TimeUnit.SECONDS)
+                .build()
+            for (url in listOf("https://ipwho.is/", "https://api.ip.sb/geoip")) {
+                try {
+                    client.newCall(Request.Builder().url(url).header("Accept", "application/json").build())
+                        .execute().use { resp ->
+                            if (!resp.isSuccessful) return@use
+                            val json = JSONObject(resp.body?.string().orEmpty())
+                            if (json.optBoolean("success", true)) {
+                                val code = json.optString("country_code", "").uppercase().trim()
+                                if (code.length == 2 && code != "XX") {
+                                    return json.optString("country", "").trim() to code
+                                }
+                            }
+                        }
+                } catch (_: Exception) {
+                }
+            }
+            null
+        } catch (_: Throwable) {
+            null
+        } finally {
+            try {
+                controller.stopLoop()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
     internal fun measureSingleStreamMbps(socksPort: Int?): Double {
         val builder = OkHttpClient.Builder()
             .connectTimeout(4, TimeUnit.SECONDS)

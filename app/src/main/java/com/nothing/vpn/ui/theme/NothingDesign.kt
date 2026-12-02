@@ -128,7 +128,8 @@ fun nothingPhaseColors(phase: Int): NothingPhaseColors {
 }
 
 object NothingBar {
-    const val FillAlpha = 0.6f
+    const val FillAlpha = 1f
+    val CardShape: Shape = RoundedCornerShape(36.dp)
     val Fill: Color
         @Composable @ReadOnlyComposable get() = LocalNothingPalette.current.pillNavFill.copy(alpha = FillAlpha)
     val Border: Color

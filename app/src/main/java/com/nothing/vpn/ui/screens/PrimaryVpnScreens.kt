@@ -27,6 +27,8 @@ import com.nothing.vpn.ui.theme.NothingSizes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -92,6 +94,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nothing.vpn.data.ServerEntity
 import com.nothing.vpn.ui.ConnectionTelemetryState
 import com.nothing.vpn.ui.components.NothingSlideActionPill
@@ -297,7 +300,7 @@ private fun HomeContent(
         val isCompact = screenMaxHeight < 580.dp
         val cardGap = if (isCompact) 8.dp else 12.dp
 
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().clipToBounds()) {
             HomeTopBar(
                 dotState = when (phase) { 2 -> NothingStateDot.Live; 1 -> NothingStateDot.Running; else -> NothingStateDot.NeedsInput },
                 textColor = NothingDisplayInk,
@@ -375,8 +378,8 @@ private fun HomeContent(
                     }
                     .testTag("active_server_pill"),
                 shape = ServerCardShape,
-                color = pc.surface,
-                border = BorderStroke(NothingStroke.Hairline, pc.border)
+                color = com.nothing.vpn.ui.theme.NothingBar.Fill,
+                border = BorderStroke(NothingStroke.Hairline, com.nothing.vpn.ui.theme.NothingBar.Border)
             ) {
                 Column(modifier = Modifier.fillMaxWidth().animateContentSize(tween(NothingDesignMotion.Standard))) {
                 Box(modifier = Modifier.fillMaxWidth()) {
@@ -482,54 +485,38 @@ private fun HomeContent(
 
             Spacer(modifier = Modifier.height(cardGap + NothingSpace.Sm))
 
-            when (phase) {
-                2 -> NothingSlideActionPill(
-                    label = "Disconnect",
-                    contentLabel = "Slide to disconnect",
-                    trackColor = com.nothing.vpn.ui.theme.NothingBar.Fill,
-                    thumbColor = NothingInvertedSurface,
-                    arrowColor = NothingOnInvertedSurface,
-                    labelColor = NothingInk,
-                    chevronColor = NothingInk,
-                    borderColor = com.nothing.vpn.ui.theme.NothingBar.Border,
-                    reverse = true,
-                    onSlideComplete = onToggleConnect,
-                    modifier = Modifier.testTag("bottom_disconnect_connect_button")
-                )
-                1 -> Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(NothingSizes.Button)
-                        .clip(RoundedCornerShape(NothingRadius.Md))
-                        .clickable(role = Role.Button, onClick = onToggleConnect)
-                        .testTag("bottom_disconnect_connect_button"),
-                    shape = RoundedCornerShape(NothingRadius.Md),
-                    color = pc.surface,
-                    border = BorderStroke(NothingStroke.Hairline, NothingLine2)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "CANCEL",
-                            style = NothingText.Button,
-                            color = pc.ink
-                        )
-                    }
-                }
-                else -> NothingSlideActionPill(
-                    label = "Connect",
-                    contentLabel = "Slide to connect",
-                    trackColor = com.nothing.vpn.ui.theme.NothingBar.Fill,
-                    thumbColor = NothingInvertedSurface,
-                    arrowColor = NothingOnInvertedSurface,
-                    labelColor = NothingInk,
-                    chevronColor = NothingInk,
-                    borderColor = com.nothing.vpn.ui.theme.NothingBar.Border,
-                    onSlideComplete = onToggleConnect,
-                    modifier = Modifier.testTag("bottom_disconnect_connect_button")
-                )
-            }
+            Column(modifier = Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true)) {
+                when (phase) {
 
-            Spacer(modifier = Modifier.height(NothingSpace.Lg))
+                    2, 1 -> NothingSlideActionPill(
+                        label = "Disconnect",
+                        contentLabel = if (phase == 1) "Slide to cancel connecting" else "Slide to disconnect",
+                        trackColor = com.nothing.vpn.ui.theme.NothingBar.Fill,
+                        thumbColor = NothingInvertedSurface,
+                        arrowColor = NothingOnInvertedSurface,
+                        labelColor = NothingInk,
+                        chevronColor = NothingInk,
+                        borderColor = com.nothing.vpn.ui.theme.NothingBar.Border,
+                        reverse = true,
+                        onSlideComplete = onToggleConnect,
+                        modifier = Modifier.testTag("bottom_disconnect_connect_button")
+                    )
+                    else -> NothingSlideActionPill(
+                        label = "Connect",
+                        contentLabel = "Slide to connect",
+                        trackColor = com.nothing.vpn.ui.theme.NothingBar.Fill,
+                        thumbColor = NothingInvertedSurface,
+                        arrowColor = NothingOnInvertedSurface,
+                        labelColor = NothingInk,
+                        chevronColor = NothingInk,
+                        borderColor = com.nothing.vpn.ui.theme.NothingBar.Border,
+                        onSlideComplete = onToggleConnect,
+                        modifier = Modifier.testTag("bottom_disconnect_connect_button")
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(NothingSpace.Lg))
+            }
         }
     }
     }
@@ -541,13 +528,15 @@ private fun formatConnectedFor(seconds: Long): String {
 }
 
 private fun formatSpeed2(bytesPerSec: Long): String {
+
     val b = bytesPerSec.coerceAtLeast(0L).toDouble()
-    return when {
-        b < 1024.0 -> String.format(Locale.US, "%.1f B/s", b)
-        b < 1024.0 * 1024.0 -> String.format(Locale.US, "%.1f KB/s", b / 1024.0)
-        b < 1024.0 * 1024.0 * 1024.0 -> String.format(Locale.US, "%.1f MB/s", b / (1024.0 * 1024.0))
-        else -> String.format(Locale.US, "%.1f GB/s", b / (1024.0 * 1024.0 * 1024.0))
+    val (v, unit) = when {
+        b < 1024.0 -> b to "B/s"
+        b < 1024.0 * 1024.0 -> b / 1024.0 to "KB/s"
+        b < 1024.0 * 1024.0 * 1024.0 -> b / (1024.0 * 1024.0) to "MB/s"
+        else -> b / (1024.0 * 1024.0 * 1024.0) to "GB/s"
     }
+    return String.format(Locale.US, if (v >= 10.0) "%.0f%s" else "%.1f%s", v, unit)
 }
 
 @Composable
@@ -562,7 +551,7 @@ private fun TrayHandle(color: Color, expanded: Boolean, modifier: Modifier = Mod
     )
 }
 
-private val ServerCardShape = RoundedCornerShape(36.dp)
+private val ServerCardShape = com.nothing.vpn.ui.theme.NothingBar.CardShape
 
 @Composable
 private fun ConnectionStatsCard(
@@ -574,13 +563,20 @@ private fun ConnectionStatsCard(
 ) {
     val downColor = NothingSuccess
     val upColor = NothingInk
+
+    val barFill = com.nothing.vpn.ui.theme.NothingBar.Fill
+    val cardFill by animateColorAsState(
+        targetValue = if (expanded) barFill.copy(alpha = 1f) else barFill,
+        animationSpec = tween(NothingDesignMotion.Standard),
+        label = "stats_card_fill"
+    )
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(com.nothing.vpn.ui.theme.NothingBar.Shape)
+            .clip(ServerCardShape)
             .clickable(role = Role.Button, onClick = onClick),
-        shape = com.nothing.vpn.ui.theme.NothingBar.Shape,
-        color = com.nothing.vpn.ui.theme.NothingBar.Fill,
+        shape = ServerCardShape,
+        color = cardFill,
         border = BorderStroke(NothingStroke.Hairline, com.nothing.vpn.ui.theme.NothingBar.Border)
     ) {
         Column(modifier = Modifier.fillMaxWidth().animateContentSize(tween(NothingDesignMotion.Standard))) {
@@ -600,23 +596,23 @@ private fun ConnectionStatsCard(
                     text = formatConnectedFor(telemetry.elapsedSeconds),
                     style = NothingText.NumeralSm,
                     color = NothingDisplayInk,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("connection_timer_text")
+                    modifier = Modifier.testTag("connection_timer_text")
                 )
+                Spacer(Modifier.width(NothingSpace.Md))
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(NothingSpace.Md)
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpace.Md, Alignment.End)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NothingSpace.Xs)) {
                         Text("↓", fontFamily = NothingMonoFamily, fontSize = NothingType.Small, lineHeight = NothingLineHeight.Small, color = downColor)
                         Text(
                             formatSpeed2(telemetry.downloadBytesPerSec),
                             fontFamily = NothingMonoFamily, fontWeight = FontWeight.Normal,
-                            fontSize = NothingType.Small, lineHeight = NothingLineHeight.Small,
+                            fontSize = 12.sp, lineHeight = NothingLineHeight.Small,
                             color = NothingInk, maxLines = 1, softWrap = false,
                             textAlign = TextAlign.End,
-                            modifier = Modifier.widthIn(min = 84.dp)
+                            modifier = Modifier.widthIn(min = 52.dp)
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NothingSpace.Xs)) {
@@ -624,10 +620,10 @@ private fun ConnectionStatsCard(
                         Text(
                             formatSpeed2(telemetry.uploadBytesPerSec),
                             fontFamily = NothingMonoFamily, fontWeight = FontWeight.Normal,
-                            fontSize = NothingType.Small, lineHeight = NothingLineHeight.Small,
+                            fontSize = 12.sp, lineHeight = NothingLineHeight.Small,
                             color = NothingInk, maxLines = 1, softWrap = false,
                             textAlign = TextAlign.End,
-                            modifier = Modifier.widthIn(min = 84.dp)
+                            modifier = Modifier.widthIn(min = 52.dp)
                         )
                     }
                 }

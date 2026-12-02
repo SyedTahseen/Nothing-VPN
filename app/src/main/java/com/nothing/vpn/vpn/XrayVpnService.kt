@@ -565,9 +565,8 @@ class XrayVpnService : VpnService() {
                     .filterNot { it.host == activeHost && it.port == activePort }
                     .sortedWith(
                         compareBy<com.nothing.vpn.data.ServerEntity> { it.failCount }
-                            .thenByDescending { it.lastSpeedMbps }
-                            .thenBy { it.protocolTier }
                             .thenBy { if (it.pingMs > 0) it.pingMs else Int.MAX_VALUE }
+                            .thenBy { it.protocolTier }
                     )
 
                 val parser = V2RayParserAndFetcher()
