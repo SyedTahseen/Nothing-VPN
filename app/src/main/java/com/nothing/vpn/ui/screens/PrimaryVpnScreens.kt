@@ -287,7 +287,11 @@ private fun HomeContent(
     val protectedPhase = phase == 2
     val titleText = when (phase) { 2 -> "YOU ARE PROTECTED."; 1 -> "CONNECTING."; else -> "YOU ARE UNPROTECTED." }
     val pc = nothingPhaseColors(phase)
-    val titleColor = if (phase == 0) NothingRed else NothingDisplayInk
+    val titleColor = when (phase) {
+        0 -> NothingRed
+        2 -> NothingSuccess
+        else -> NothingDisplayInk
+    }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     BoxWithConstraints(
