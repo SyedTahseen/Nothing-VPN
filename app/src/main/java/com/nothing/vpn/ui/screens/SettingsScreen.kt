@@ -409,7 +409,7 @@ private fun SettingsOverview(
                     .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 runCatching { ctx.startActivity(intent) }
-                    .onFailure { onShowMessage("Couldn\u2019t open notification settings") }
+                    .onFailure { onShowMessage("Couldn't open notification settings") }
             }
         },
         testTag = "row_notifications"
@@ -427,7 +427,7 @@ private fun SettingsOverview(
         subtitle = if (widgetCount > 0) "Added to home screen" else "Add to home screen",
         onClick = {
             if (!NothingWidget.requestPin(ctx)) {
-                onShowMessage("To add the widget, press and hold your home screen, then select Nothing VPN from Widgets.")
+                onShowMessage("Long-press home screen, then Widgets > Nothing VPN")
             }
             widgetCount = NothingWidget.widgetCount(ctx)
         },

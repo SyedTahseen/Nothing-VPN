@@ -123,7 +123,7 @@ class NothingVpnRobolectricTest {
         }
         val controller = Robolectric.buildService(XrayVpnService::class.java, proxyIntent).create()
         controller.startCommand(0, 1)
-        assertEquals("The selected server has no usable Xray configuration", XrayVpnService.lastError.value)
+        assertEquals("Server has no usable config", XrayVpnService.lastError.value)
         XrayVpnService.clearLastError()
         controller.destroy()
     }

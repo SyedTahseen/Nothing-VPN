@@ -11,6 +11,7 @@ import android.net.ConnectivityManager
 import android.net.IpPrefix
 import android.net.VpnService
 import android.os.Build
+import android.os.SystemClock
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import android.util.Base64
@@ -98,6 +99,14 @@ class XrayVpnService : VpnService() {
     @Volatile
     private var isFailoverInProgress = false
 
+    private enum class NState { Idle, Connecting, Connected, Reconnecting }
+
+    @Volatile private var notifState = NState.Idle
+    @Volatile private var notifCountry = ""
+    @Volatile private var notifSubtitle = ""
+    @Volatile private var notifDetail = ""
+    @Volatile private var lastTrafficNotifAt = 0L
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val usageLock = Any()
@@ -112,6 +121,8 @@ class XrayVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_DISCONNECT) {
             appendLog("Disconnect requested by user")
+            notifState = NState.Idle
+            getSystemService(NotificationManager::class.java)?.cancel(ERROR_NOTIFICATION_ID)
             val gen = commandGeneration.incrementAndGet()
             clearLastError()
             setConnectStage(0)
@@ -181,12 +192,12 @@ class XrayVpnService : VpnService() {
 
         val rootModeOn = VpnPreferencesStore(applicationContext).loadSettings().rootMode
         if (tunMode && !rootModeOn && prepare(this) != null) {
-            fail("VPN permission not granted by Android OS")
+            fail("VPN permission denied")
             stopSelf()
             return START_NOT_STICKY
         }
         if (host.isBlank() || xrayJson.isBlank()) {
-            fail("The selected server has no usable Xray configuration")
+            fail("Server has no usable config")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -230,7 +241,7 @@ class XrayVpnService : VpnService() {
                 )
             }
         } catch (e: Exception) {
-            fail("Could not schedule VPN worker: ${e.message}")
+            fail("Couldn't schedule VPN worker: ${e.message}")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -355,7 +366,7 @@ class XrayVpnService : VpnService() {
                 return
             }
             if (verifiedDelay <= 0L || !core.isRunning) {
-                fail("Tunnel failed live connectivity verification ($host:$port). Check server or try another node.")
+                fail(if (hasInternet(applicationContext)) "$host:$port unreachable" else MSG_NO_INTERNET)
                 teardownActiveResources()
                 try {
                     stopForeground(STOP_FOREGROUND_REMOVE)
@@ -400,7 +411,7 @@ class XrayVpnService : VpnService() {
             startNetworkMonitor(gen)
 
             val verifiedSubtitle = if (tunMode) {
-                if (enableIpv6) "IPv4 + IPv6 · $host" else "Encrypted Tunnel · $host"
+                if (enableIpv6) "IPv4 + IPv6 · $host" else "$host"
             } else {
                 "Proxy 127.0.0.1:10808 · $host"
             }
@@ -487,6 +498,7 @@ class XrayVpnService : VpnService() {
                         downloadBytesPerSec = downDelta,
                         elapsedSeconds = prev.elapsedSeconds + 1L
                     )
+                    refreshTrafficNotification()
                 }
                 lastUp = up
                 lastDown = down
@@ -518,7 +530,7 @@ class XrayVpnService : VpnService() {
                     core.start(RootXrayCore.buildConfig(snapshot.xrayJson, newIface, mtu), newIface, mtu, snapshot.enableIpv6)
                     currentIface = newIface
                 } catch (e: Throwable) {
-                    fail("Root mode lost the connection: ${e.message ?: e.javaClass.simpleName}")
+                    fail("Root connection lost: ${e.message ?: e.javaClass.simpleName}")
                 }
             }
         }
@@ -549,6 +561,7 @@ class XrayVpnService : VpnService() {
     private fun triggerReserveFailover(expectedGen: Int, reason: String) {
         if (isFailoverInProgress || commandGeneration.get() != expectedGen) return
         isFailoverInProgress = true
+        showReconnectingNotification(reason)
         serviceScope.launch {
             try {
                 val dao = VpnDatabase.getInstance(applicationContext).vpnDao()
@@ -584,7 +597,8 @@ class XrayVpnService : VpnService() {
                 }
 
                 if (chosen == null) {
-                    _serviceNotice.value = "Failover: no working reserve server found ($reason)"
+                    _serviceNotice.value = "No reserve server reachable ($reason)"
+                    restoreConnectedNotification()
                     return@launch
                 }
 
@@ -621,6 +635,7 @@ class XrayVpnService : VpnService() {
                 throw e
             } catch (e: Exception) {
                 appendLog("Failover skipped: ${e.message}")
+                restoreConnectedNotification()
             } finally {
                 isFailoverInProgress = false
             }
@@ -650,6 +665,7 @@ class XrayVpnService : VpnService() {
                     downloadBytesPerSec = downDelta,
                     elapsedSeconds = prev.elapsedSeconds + 1L
                 )
+                refreshTrafficNotification()
             },
             1L,
             1L,
@@ -904,6 +920,8 @@ class XrayVpnService : VpnService() {
         _isServiceRunning.value = false
         _trafficSnapshot.value = TunnelTrafficSnapshot()
         _lastError.value = message
+        notifState = NState.Idle
+        notifyFailure(message)
         NothingTileService.requestTileUpdate(applicationContext)
     }
 
@@ -913,13 +931,16 @@ class XrayVpnService : VpnService() {
         setConnectStage(0)
         _isServiceRunning.value = false
         _trafficSnapshot.value = TunnelTrafficSnapshot()
-        _lastError.value = "VPN connection was revoked by Android OS"
+        _lastError.value = "VPN revoked by Android"
+        notifState = NState.Idle
+        notifyFailure("VPN revoked by Android")
         NothingTileService.requestTileUpdate(applicationContext)
         enqueueCleanup(expectedGen = gen, stopServiceAfter = true)
         super.onRevoke()
     }
 
     override fun onDestroy() {
+        notifState = NState.Idle
         val gen = commandGeneration.incrementAndGet()
         setConnectStage(0)
         _isServiceRunning.value = false
@@ -933,21 +954,56 @@ class XrayVpnService : VpnService() {
 
     private fun ensureForeground(country: String, subtitle: String): Boolean {
         createNotificationChannel()
+        getSystemService(NotificationManager::class.java)?.cancel(ERROR_NOTIFICATION_ID)
+        notifCountry = country
+        notifSubtitle = subtitle
+        notifState = NState.Connecting
         return try {
-            startForeground(NOTIFICATION_ID, buildForegroundNotification(country, subtitle))
+            startForeground(NOTIFICATION_ID, buildForegroundNotification())
             true
         } catch (e: Exception) {
-            fail("Could not start VPN notification: ${e.message}")
+            fail("Couldn't start VPN notification: ${e.message}")
             false
         }
     }
 
+    /** Connected (or Connecting) state with the server details shown under the title. */
     private fun updateForegroundNotification(country: String, subtitle: String) {
+        notifCountry = country
+        notifSubtitle = subtitle
+        notifState = NState.Connected
+        postForegroundNotification()
+    }
+
+    private fun showReconnectingNotification(reason: String) {
+        if (notifState == NState.Idle) return
+        notifDetail = reason
+        notifState = NState.Reconnecting
+        postForegroundNotification()
+    }
+
+    private fun restoreConnectedNotification() {
+        if (notifState != NState.Reconnecting) return
+        notifState = NState.Connected
+        postForegroundNotification()
+    }
+
+    private fun postForegroundNotification() {
+        if (notifState == NState.Idle) return
         try {
             val manager = getSystemService(NotificationManager::class.java) ?: return
-            manager.notify(NOTIFICATION_ID, buildForegroundNotification(country, subtitle))
+            manager.notify(NOTIFICATION_ID, buildForegroundNotification())
         } catch (_: Exception) {
         }
+    }
+
+    /** Live speed/total line, refreshed at most every couple of seconds. */
+    private fun refreshTrafficNotification() {
+        if (notifState != NState.Connected || !_isServiceRunning.value) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastTrafficNotifAt < TRAFFIC_NOTIF_REFRESH_MS) return
+        lastTrafficNotifAt = now
+        postForegroundNotification()
     }
 
     private fun createNotificationChannel() {
@@ -963,31 +1019,99 @@ class XrayVpnService : VpnService() {
         }
     }
 
-    private fun buildForegroundNotification(country: String, subtitle: String): Notification {
-        val openIntent = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_SINGLE_TOP },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+    private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+    private fun trafficLine(): String? {
+        val t = _trafficSnapshot.value
+        if (t.uploadBytes <= 0L && t.downloadBytes <= 0L && t.elapsedSeconds <= 0L) return null
+        return "\u2193 ${fmtNotifBytes(t.downloadBytes)} \u00B7 ${fmtNotifSpeed(t.downloadBytesPerSec)}   " +
+            "\u2191 ${fmtNotifBytes(t.uploadBytes)} \u00B7 ${fmtNotifSpeed(t.uploadBytesPerSec)}"
+    }
+
+    private fun buildForegroundNotification(): Notification {
         val disconnectIntent = PendingIntent.getService(
             this,
             1,
             Intent(this, XrayVpnService::class.java).apply { action = ACTION_DISCONNECT },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_vpn_shield)
-            .setContentTitle("Nothing VPN · $country")
-            .setContentText(subtitle)
-            .setContentIntent(openIntent)
+        val state = notifState
+        val country = notifCountry
+        val subtitle = notifSubtitle
+        val traffic = if (state == NState.Connected) trafficLine() else null
+
+        val title = when (state) {
+            NState.Connecting -> "Connecting to $country"
+            NState.Reconnecting -> "Reconnecting"
+            else -> "Connected to $country"
+        }
+        val text = when {
+            state == NState.Reconnecting -> notifDetail.ifBlank { country }
+            traffic != null -> traffic
+            else -> subtitle
+        }
+        val icon = when (state) {
+            NState.Connected -> R.drawable.ic_vpn_shield
+            else -> R.drawable.ic_stat_shield_connecting
+        }
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(icon)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(openAppIntent())
             .addAction(0, "Disconnect", disconnectIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .build()
+        if (traffic != null && subtitle.isNotBlank()) builder.setSubText(subtitle)
+        return builder.build()
     }
+
+    /** Dismissible failure notice that outlives the foreground notification. */
+    private fun notifyFailure(message: String) {
+        try {
+            createNotificationChannel()
+            val manager = getSystemService(NotificationManager::class.java) ?: return
+            manager.notify(
+                ERROR_NOTIFICATION_ID,
+                NotificationCompat.Builder(this, CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_stat_shield_off)
+                    .setContentTitle("Connection error")
+                    .setContentText(message)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+                    .setContentIntent(openAppIntent())
+                    .setAutoCancel(true)
+                    .setOnlyAlertOnce(true)
+                    .setShowWhen(false)
+                    .setCategory(NotificationCompat.CATEGORY_ERROR)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .build()
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun fmtNotifBytes(bytes: Long): String {
+        val b = bytes.coerceAtLeast(0L).toDouble()
+        val (v, unit) = when {
+            b < 1024.0 -> b to "B"
+            b < 1024.0 * 1024.0 -> b / 1024.0 to "KB"
+            b < 1024.0 * 1024.0 * 1024.0 -> b / (1024.0 * 1024.0) to "MB"
+            else -> b / (1024.0 * 1024.0 * 1024.0) to "GB"
+        }
+        return String.format(java.util.Locale.US, if (v >= 10.0 || unit == "B") "%.0f %s" else "%.1f %s", v, unit)
+    }
+
+    private fun fmtNotifSpeed(bytesPerSec: Long): String = fmtNotifBytes(bytesPerSec) + "/s"
 
     private inner class CoreCallback(
         private val generation: Int
@@ -1063,6 +1187,8 @@ class XrayVpnService : VpnService() {
         private const val USAGE_FLUSH_MILLIS = 10_000L
         private const val CHANNEL_ID = "v2ray_vpn_tunnel_channel"
         private const val NOTIFICATION_ID = 2048
+        private const val ERROR_NOTIFICATION_ID = 2049
+        private const val TRAFFIC_NOTIF_REFRESH_MS = 2_000L
         private const val STOP_GRACE_MILLIS = 5_000L
         private const val TAG = "XrayVpnService"
         private const val MAX_LOG_ENTRIES = 250

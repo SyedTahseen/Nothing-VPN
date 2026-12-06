@@ -386,12 +386,28 @@ fun NothingClock(
 @Composable
 fun NothingStatusBanner(message: String, modifier: Modifier = Modifier) {
     val lower = message.lowercase()
-    val isError = listOf("fail", "denied", "error", "couldn", "invalid", "unable", "cannot", "can't").any { it in lower }
-    NothingAlert(
-        kind = if (isError) NothingAlertKind.Error else NothingAlertKind.Info,
-        text = message,
-        modifier = modifier.padding(horizontal = NothingSpace.Lg, vertical = NothingSpace.Sm)
-    )
+    val isError = listOf(
+        "fail", "denied", "error", "couldn", "invalid", "unable", "cannot", "can't",
+        "reachable", "no internet", "revoked", "lost"
+    ).any { it in lower }
+    val dot = if (isError) com.nothing.vpn.ui.theme.NothingError else com.nothing.vpn.ui.theme.NothingOnInvertedSurface
+    Row(
+        modifier = modifier
+            .padding(horizontal = NothingSpace.Lg)
+            .clip(CircleShape)
+            .background(com.nothing.vpn.ui.theme.NothingInvertedSurface)
+            .padding(horizontal = NothingSpace.Md, vertical = NothingSpace.Sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(dot))
+        Spacer(Modifier.width(NothingSpace.Sm))
+        Text(
+            message,
+            style = NothingText.Small,
+            color = com.nothing.vpn.ui.theme.NothingOnInvertedSurface,
+            maxLines = 2
+        )
+    }
 }
 
 @Composable

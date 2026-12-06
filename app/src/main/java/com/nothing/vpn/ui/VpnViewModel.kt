@@ -1,5 +1,8 @@
 package com.nothing.vpn.ui
 
+import com.nothing.vpn.vpn.hasInternet
+import com.nothing.vpn.vpn.MSG_NO_INTERNET
+import com.nothing.vpn.vpn.MSG_NO_SERVERS_REACHABLE
 import android.app.Application
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
@@ -225,7 +228,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                 if (fastest != null) {
                     onFastest(fastest)
                 } else {
-                    showMessage("No server passed the connection test")
+                    showMessage(offlineOr(MSG_NO_SERVERS_REACHABLE))
                 }
             } finally {
                 _isTestingFastest.value = false
@@ -538,7 +541,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 } else {
                     requestAddServer(AddServerRequest.MENU)
-                    showMessage("Add a subscription URL, server link, or QR code first")
+                    showMessage("Add a server first")
                 }
                 return
             }
@@ -552,7 +555,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun connectToServer(server: ServerEntity) {
         if (_settings.value.tunMode && !_settings.value.rootMode && android.net.VpnService.prepare(getApplication()) != null) {
             _telemetry.update { it.copy(isConnecting = false, isConnected = false) }
-            showMessage("Tap Connect and accept the Android VPN prompt to start the tunnel")
+            showMessage("Allow the VPN prompt, then tap Connect")
             return
         }
 
@@ -571,7 +574,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
         if (livePing == null) {
             dao.updateServer(server.copy(failCount = server.failCount + 1))
             _telemetry.update { it.copy(isConnecting = false, isConnected = false, connectingStage = 1) }
-            showMessage("${server.countryName} (${server.host}:${server.port}) failed Xray proxy verification")
+            showMessage(offlineOr("${serverLabel(server)} unreachable"))
             return
         }
 
@@ -615,7 +618,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                         repingAllSavedServers()
                     } else if (showLoadingScreen) {
                         requestAddServer(AddServerRequest.MENU)
-                        showMessage("Add a subscription URL, server link, or QR code first")
+                        showMessage("Add a server first")
                     }
                     return@launch
                 }
@@ -707,7 +710,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                                 _currentScreen.value = VpnScreen.SERVER_LIST
                                 _addServerRequest.value = AddServerRequest.SUBSCRIPTION
                             }
-                            showMessage("Fetch failed: ${error.message ?: "Check subscription URL"}")
+                            showMessage(offlineOr("Couldn't fetch servers: ${error.message ?: "check subscription URL"}"))
                         }
                     }
                 )
@@ -739,7 +742,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
         val input = rawUrlOrLinks.trim()
             .replaceFirst(Regex("^https?://(?=https?://)", RegexOption.IGNORE_CASE), "")
         if (input.isBlank()) {
-            showMessage("Please enter a valid subscription URL or server link")
+            showMessage("Invalid subscription URL or link")
             return
         }
 
@@ -797,7 +800,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                     },
                     onFailure = { err ->
                         _addServerRequest.value = AddServerRequest.SUBSCRIPTION
-                        showMessage("Could not fetch servers: ${err.message}")
+                        showMessage(offlineOr("Couldn't fetch servers: ${err.message ?: "unknown error"}"))
                     }
                 )
             } finally {
@@ -847,7 +850,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
 
                 val passed = results.filter { it.second != null }
                 if (passed.isEmpty()) {
-                    showMessage("Tested ${initial.size} server(s), none passed proxy check")
+                    showMessage(offlineOr(MSG_NO_SERVERS_REACHABLE))
                     return@launch
                 }
 
@@ -875,13 +878,13 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
     fun importFromTextOrClipboard(rawText: String) {
         val trimmed = rawText.trim()
         if (trimmed.isBlank()) {
-            showMessage("Clipboard is empty — copy a vless://, vmess://, trojan://, ss://, hy2://, or JSON config first")
+            showMessage("Clipboard has no server link")
             return
         }
         viewModelScope.launch {
             val parsed = fetcher.parseImportPayload(trimmed, isCustom = true)
             if (parsed.isEmpty()) {
-                showMessage("No valid supported server link or JSON config found")
+                showMessage("No valid server link or config found")
                 return@launch
             }
             val candidatePool = fetcher.selectDiverseCandidatePool(parsed, maxCandidates = 360)
@@ -891,7 +894,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                 settings = _settings.value
             )
             if (benchmarked.isEmpty()) {
-                showMessage("Tested ${candidatePool.size} server(s), but none passed Xray proxy verification")
+                showMessage(offlineOr(MSG_NO_SERVERS_REACHABLE))
                 return@launch
             }
             dao.clearSelection()
@@ -922,13 +925,13 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
             if (rawJsonInput.trim().startsWith("{")) {
                 val parsedFromJson = fetcher.parseRawXrayJson(rawJsonInput.trim(), isCustom = true)
                 if (parsedFromJson.isEmpty()) {
-                    showMessage("Invalid JSON configuration — check outbounds syntax")
+                    showMessage("Invalid config: check outbounds")
                     return@launch
                 }
                 val candidate = parsedFromJson.first()
                 val verifiedPing = verifyServerLatencyOrNull(candidate)
                 if (verifiedPing == null) {
-                    showMessage("Server ${candidate.host}:${candidate.port} failed proxy verification")
+                    showMessage(offlineOr("${candidate.host}:${candidate.port} unreachable"))
                     return@launch
                 }
                 dao.clearSelection()
@@ -936,17 +939,17 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                 dao.insertServer(verified)
                 _selectedCategory.value = ServerCategory.DEFAULT_KEY
                 navigateTo(VpnScreen.SERVER_LIST)
-                showMessage("Added custom server (${verified.countryName} · $verifiedPing ms)")
+                showMessage("Added ${verified.countryName} · $verifiedPing ms")
                 return@launch
             }
 
             val cleanHost = host.trim()
             if (cleanHost.isBlank()) {
-                showMessage("Please enter a valid server hostname or IP address")
+                showMessage("Invalid hostname or IP address")
                 return@launch
             }
             if (uuidOrPassword.isBlank()) {
-                showMessage("Please enter a UUID or password for the server")
+                showMessage("Enter a UUID or password")
                 return@launch
             }
 
@@ -991,7 +994,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
 
             val verifiedPing = verifyServerLatencyOrNull(testableServer)
             if (verifiedPing == null) {
-                showMessage("Host $cleanHost:$port failed Xray proxy handshake")
+                showMessage(offlineOr("$cleanHost:$port unreachable"))
                 return@launch
             }
 
@@ -1018,14 +1021,14 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                 dao.updateServer(server.copy(pingMs = livePing))
             } else {
                 dao.updateServer(server.copy(pingMs = 0))
-                showMessage("${server.countryName} (${server.host}:${server.port}) failed proxy handshake")
+                showMessage(offlineOr("${serverLabel(server)} unreachable"))
             }
         }
     }
 
     fun repingAllSavedServers() {
         if (repingJob?.isActive == true) {
-            showMessage("Speed test already in progress…")
+            showMessage("Speed test already running")
             return
         }
         repingJob = viewModelScope.launch {
@@ -1050,7 +1053,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                 }.awaitAll()
             }
             if (updated.none { it.pingMs > 0 }) {
-                showMessage("Tested ${existing.size} server(s), none passed proxy check")
+                showMessage(offlineOr(MSG_NO_SERVERS_REACHABLE))
             }
             } finally {
                 _isRepingAll.value = false
@@ -1105,10 +1108,10 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val invalid = dao.getAllServersOnce().filter { it.pingMs <= 0 }
             if (invalid.isEmpty()) {
-                showMessage("No invalid or unreachable servers found")
+                showMessage("No unreachable servers found")
             } else {
                 invalid.forEach { dao.deleteServerById(it.id) }
-                showMessage("Removed ${invalid.size} invalid server(s)")
+                showMessage("Removed ${invalid.size} unreachable server(s)")
             }
         }
     }
@@ -1226,11 +1229,11 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
                 proto.isNotBlank() && proto !in listOf("freedom", "blackhole", "dns", "direct", "block")
             }
             if (!hasProxyOutbound) {
-                return "Invalid Xray JSON: at least one proxy outbound is required"
+                return "Invalid config: no proxy outbound"
             }
             null
         } catch (e: Exception) {
-            "Invalid JSON syntax: ${e.message ?: "parse error"}"
+            "Invalid config: ${e.message ?: "parse error"}"
         }
     }
 
@@ -1281,8 +1284,8 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
         }
         if ((perAppChanged || routingChanged) && (_telemetry.value.isConnected || _telemetry.value.isConnecting)) {
             showMessage(
-                if (perAppChanged) "Split tunneling updated — reconnect VPN to apply"
-                else "Settings updated — reconnect VPN to apply"
+                if (perAppChanged) "Reconnect to apply split tunneling"
+                else "Reconnect to apply settings"
             )
         }
     }
@@ -1295,7 +1298,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
             prefsStore.clearActiveTunnelSnapshot()
             _telemetry.value = ConnectionTelemetryState()
             dao.deleteAllServers()
-            showMessage("Cleared all cached servers")
+            showMessage("All servers cleared")
         }
     }
 
@@ -1306,6 +1309,13 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
     fun showMessage(msg: String) {
         _snackbarMessage.value = msg
     }
+
+    /** If the device itself is offline, say that instead of blaming the server. */
+    private fun offlineOr(msg: String): String =
+        if (hasInternet(getApplication<Application>())) msg else MSG_NO_INTERNET
+
+    private fun serverLabel(server: ServerEntity): String =
+        server.countryName.ifBlank { "${server.host}:${server.port}" }
 
     private fun startAndroidVpnService(server: ServerEntity) {
         try {
@@ -1321,7 +1331,7 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
             }
         } catch (e: Exception) {
             _telemetry.update { it.copy(isConnecting = false, isConnected = false) }
-            showMessage("Could not start VPN service: ${e.message}")
+            showMessage("Couldn't start VPN: ${e.message}")
         }
     }
 

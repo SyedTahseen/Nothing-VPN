@@ -154,12 +154,12 @@ internal fun AdvancedSettingsPage(
         } else {
             scope.launch {
                 if (!RootXrayCore.isAvailable(ctx)) {
-                    onShowMessage("Root mode needs the Xray binary (libxray.so), which is not bundled in this build")
+                    onShowMessage("Root mode unavailable: libxray.so missing")
                 } else if (withContext(Dispatchers.IO) { RootShell.granted() }) {
                     onUpdateSettings { it.copy(rootMode = true) }
                     onShowMessage("Root access granted")
                 } else {
-                    onShowMessage("Root access wasn't granted")
+                    onShowMessage("Root access denied")
                 }
             }
         }

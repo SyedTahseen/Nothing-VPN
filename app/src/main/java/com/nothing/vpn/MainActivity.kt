@@ -25,6 +25,11 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.coroutineScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -151,7 +156,14 @@ fun NothingVpnApp(
 
     LaunchedEffect(snackbarMessage) {
         val msg = snackbarMessage ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(msg)
+        coroutineScope {
+            val shown = launch {
+                snackbarHostState.showSnackbar(msg, duration = androidx.compose.material3.SnackbarDuration.Indefinite)
+            }
+            delay(2400)
+            snackbarHostState.currentSnackbarData?.dismiss()
+            shown.join()
+        }
         vpnViewModel.clearSnackbar()
     }
 
@@ -161,7 +173,7 @@ fun NothingVpnApp(
         if (result.resultCode == Activity.RESULT_OK) {
             vpnViewModel.toggleConnection()
         } else {
-            vpnViewModel.showMessage("VPN permission was denied")
+            vpnViewModel.showMessage("VPN permission denied")
         }
     }
 
@@ -240,14 +252,14 @@ fun NothingVpnApp(
         } else {
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
             cm?.setPrimaryClip(android.content.ClipData.newPlainText("Nothing VPN Servers", payload))
-            vpnViewModel.showMessage("Exported ${servers.size} server(s) to clipboard")
+            vpnViewModel.showMessage("Copied ${servers.size} server(s)")
         }
     }
 
     val copySubscriptionLink: (String) -> Unit = { url ->
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
         cm?.setPrimaryClip(android.content.ClipData.newPlainText("Subscription link", url))
-        vpnViewModel.showMessage("Subscription link copied")
+        vpnViewModel.showMessage("Copied subscription link")
     }
 
     var settingsFullScreen by remember { mutableStateOf(false) }
@@ -314,11 +326,6 @@ fun NothingVpnApp(
                 modifier = Modifier.weight(1f),
                 containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                snackbarHost = {
-                    SnackbarHost(hostState = snackbarHostState) { data ->
-                        com.nothing.vpn.ui.components.NothingStatusBanner(data.visuals.message)
-                    }
-                },
                 bottomBar = {
                     val renderNavBar = showBottomNav && !useNavigationRail
                     if (renderNavBar) {
@@ -481,12 +488,22 @@ fun NothingVpnApp(
                                 if (payload.isNotBlank()) {
                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
                                     cm?.setPrimaryClip(android.content.ClipData.newPlainText("Nothing VPN Server", payload))
-                                    vpnViewModel.showMessage("Copied server config for ${server.countryName}")
+                                    vpnViewModel.showMessage("Copied ${server.countryName} config")
                                     vpnViewModel.closeQrShare()
                                 }
                             },
                             onDismiss = vpnViewModel::closeQrShare
                         )
+                    }
+
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(top = 8.dp)
+                    ) { data ->
+                        com.nothing.vpn.ui.components.NothingStatusBanner(data.visuals.message)
                     }
                 }
             }
